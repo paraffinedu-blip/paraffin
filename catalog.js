@@ -1,0 +1,31 @@
+// ক্যাটাগরি (Class 6-8 / SSC / HSC / Admission / BCS), বিষয়-পত্র (প্রথম/দ্বিতীয়) ও সাজানোর নিয়ম — server এর সব জায়গায় একই
+const CATS=['class6','class7','class8','ssc_science','ssc_arts','ssc_commerce','hsc_science','hsc_arts','hsc_commerce','adm_medical','adm_varsity','adm_varsity_arts','adm_varsity_commerce','adm_engineering','adm_nursing','bcs'];
+const BN='০১২৩৪৫৬৭৮৯',dig=s=>String(s==null?'':s).replace(/[০-৯]/g,c=>BN.indexOf(c));
+const csv=s=>String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
+// body থেকে categories[] (বা পুরোনো category) → "a,b" (শুধু বৈধ ক্যাটাগরি). ফাঁকা = সবার জন্য
+const catStr=b=>[...new Set((Array.isArray(b&&b.categories)?b.categories:csv(b&&b.category)).map(x=>String(x).trim()).filter(x=>CATS.includes(x)))].join(',');
+// ?category=hsc_science → "(category='' OR FIND_IN_SET(?,category))" (ফাঁকা = সবার জন্য, তাই সবাই দেখে)
+const catWhere=(q,col='category')=>{const c=String(q&&q.query&&q.query.category||'');return CATS.includes(c)?{sql:`(${col}='' OR FIND_IN_SET(?,${col}))`,args:[c]}:null};
+const visible=(row,cat)=>!cat||!CATS.includes(cat)||!row.category||csv(row.category).includes(cat);
+const withCats=x=>({...x,categories:csv(x.category)});
+// পুরোনো শিক্ষার্থী (category ফাঁকা) এর ক্যাটাগরি অন্য তথ্য থেকে বের করা
+function deriveCat(u){if(!u)return '';if(u.category)return u.category;const e=String(u.exam_type||'').toLowerCase(),cn=String(u.class_name||''),dep=String(u.department||'').toLowerCase();
+ if(e==='class68'){const m=dig(cn).match(/[6-8]/);return m?'class'+m[0]:''}
+ if(e==='ssc')return['science','arts','commerce'].includes(dep)?'ssc_'+dep:'';
+ if(e==='hsc'){if(/admission|ভর্তি/i.test(cn)){if(dep==='arts')return 'adm_varsity_arts';if(dep==='commerce')return 'adm_varsity_commerce';if(/মেডিকেল|medical/i.test(cn))return 'adm_medical';if(/ইঞ্জিনিয়ার|engineer/i.test(cn))return 'adm_engineering';if(/নার্সিং|nursing/i.test(cn))return 'adm_nursing';return 'adm_varsity'}return['science','arts','commerce'].includes(dep)?'hsc_'+dep:''}
+ if(e==='bcs')return 'bcs';return ''}
+// ---- বিষয় ও পত্র ----
+const P1='(?:প্রথম|১ম|1st|first)\\s*(?:পত্র|paper)?|(?:পত্র|paper)\\s*[-:]?\\s*[১1](?![০-৯\\d])',P2='(?:দ্বিতীয়|২য়|2nd|second)\\s*(?:পত্র|paper)?|(?:পত্র|paper)\\s*[-:]?\\s*[২2](?![০-৯\\d])';
+const paperOf=s=>{s=String(s||'');return new RegExp(P1,'i').test(s)?1:new RegExp(P2,'i').test(s)?2:0};
+const baseOf=s=>String(s||'').replace(new RegExp('[\\(\\[]?\\s*(?:'+P1+'|'+P2+')\\s*[\\)\\]]?','gi'),' ').replace(/\s+/g,' ').trim();
+// "জীববিজ্ঞান ১ম পত্র" / "Biology 1st paper" → "জীববিজ্ঞান প্রথম পত্র"
+function normSubject(s){s=String(s||'').replace(/\s+/g,' ').trim();if(!s)return '';const p=paperOf(s);if(!p)return s;const b=baseOf(s);return b?b+(p===1?' প্রথম পত্র':' দ্বিতীয় পত্র'):s}
+const ORDER=['বাংলা','ইংরেজি','english','গণিত','math','পদার্থ','রসায়ন','জীব','তথ্য','ict','বিজ্ঞান','বাংলাদেশ','ধর্ম','হিসাব','ফিন্যান্স','ব্যবসায়','অর্থনীতি','ভূগোল','ইতিহাস','পৌরনীতি','যুক্তিবিদ্যা','সমাজ','সাধারণ জ্ঞান','সাধারণ বিজ্ঞান','মানসিক দক্ষতা','কম্পিউটার'];
+const rankOf=s=>{const b=baseOf(s).toLowerCase();const i=ORDER.findIndex(k=>b.includes(k));return i<0?999:i};
+const cmp=(a,b)=>String(a).localeCompare(String(b),'bn');
+const sortSubjects=l=>[...l].sort((a,b)=>rankOf(a)-rankOf(b)||cmp(baseOf(a),baseOf(b))||paperOf(a)-paperOf(b)||cmp(a,b));
+// অধ্যায়: নম্বর থাকলে (১., অধ্যায় ২) নম্বর অনুযায়ী, নইলে বাংলা বর্ণানুক্রমে; "অন্যান্য" সবার শেষে
+const chapNo=c=>{const m=dig(c).match(/^\s*(?:অধ্যায়|chapter|ch\.?|unit|পাঠ)?\s*[:\-–.]?\s*(\d{1,2})(?!\d)/i);return m?+m[1]:null};
+// ord = {অধ্যায়ের নাম: বইয়ের অধ্যায় নম্বর} (AI আপলোডের সময় জমা হয়); না থাকলে নামের শুরুর নম্বর
+const sortChapters=(l,ord)=>[...l].sort((a,b)=>{const oa=a==='অন্যান্য'?1:0,ob=b==='অন্যান্য'?1:0;if(oa!==ob)return oa-ob;const gn=c=>ord&&Number.isFinite(+ord[c])&&+ord[c]>0?+ord[c]:chapNo(c),na=gn(a),nb=gn(b);if(na!==null&&nb!==null&&na!==nb)return na-nb;if((na===null)!==(nb===null))return na===null?1:-1;return cmp(a,b)});
+module.exports={CATS,csv,catStr,catWhere,visible,withCats,deriveCat,paperOf,baseOf,normSubject,sortSubjects,sortChapters,chapNo,dig};
