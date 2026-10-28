@@ -21,6 +21,10 @@ function modal(title,body,save){window._save=save;const m=document.createElement
 const closeM=()=>$('#mdl')&&$('#mdl').remove();
 async function doSave(){$('#sv').disabled=true;try{await window._save();closeM();view()}catch(e){toast(e.message||'সমস্যা হয়েছে');$('#sv').disabled=false}}
 const fld=(id,l,t='text')=>`<div class="fld"><label>${l}</label><input class="in" id="${id}" type="${t}"></div>`,v=id=>$('#'+id).value.trim();
+// ছবি আপলোডের আগে বড় ছবি ছোট করি (ফোনের ছবি ৫-১০MB হয়, সার্ভারের সীমা পেরিয়ে সেভ হতো না)
+const imgData=f=>new Promise(res=>{const fr=new FileReader();fr.onerror=()=>res(null);fr.onload=()=>{const raw=fr.result;
+ if(f.size<1200000||!/^image\/(jpeg|jpg|png|webp)$/i.test(f.type))return res(raw);
+ const im=new Image();im.onerror=()=>res(raw);im.onload=()=>{try{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const o=c.toDataURL('image/jpeg',.85);res(o.length<raw.length?o:raw)}catch(e){res(raw)}};im.src=raw};fr.readAsDataURL(f)});
 const must=d=>{if(d.error)throw new Error(d.error);return d};
 const delBtn=(p,id)=>`<button class="btn d s" onclick="if(confirm('মুছে ফেলবে?'))api('${p}/${id}','DELETE').then(d=>{if(d&&d.error)return toast('মোছা যায়নি: '+d.error);toast('মুছে ফেলা হয়েছে');view()})">${ic('trash-2')}</button>`;
 // ---- Views ----
@@ -174,7 +178,7 @@ modal(q?'✏️ প্রশ্ন সম্পাদনা':'নতুন প�
  if(!v('f1')||!v('f4')||!v('o0')||!v('o1'))throw new Error('বিষয়, প্রশ্ন ও কমপক্ষে ২টি অপশন দাও');{const A=ansGet();if(!A.length)throw new Error('সঠিক উত্তর বেছে নাও (একাধিক হতে পারে)');if(A.some(j=>!v('o'+j)))throw new Error('সঠিক উত্তর হিসেবে টিক দেওয়া অপশনটি ফাঁকা');}
  const srcs=srcGet('f');srcCheck(srcs);
  let image;const f=$('#f7').files[0];
- if(f){const u=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});image=must(await api('questions/upload','POST',{dataUrl:u})).url}
+ if(f){const u=await imgData(f);image=must(await api('questions/upload','POST',{dataUrl:u})).url}
  const body={categories:catGet('f'),sources:srcs,subject:v('f1'),chapter:v('f2'),q:v('f4'),options:[v('o0'),v('o1'),v('o2'),v('o3'),v('o4')],answer:ansGet()[0],answers:ansGet(),exp:v('f6')};
  if(image!==undefined)body.image=image;else if(q&&$('#f9')&&$('#f9').checked)body.image=null;
  window._lastCats=body.categories;
@@ -184,9 +188,9 @@ modal(q?'✏️ প্রশ্ন সম্পাদনা':'নতুন প�
   must(d);toast(q?'প্রশ্ন আপডেট হয়েছে':'প্রশ্ন যোগ হয়েছে')});
 srcPrev('f');if(q){$('#f1').value=q.subject||'';qChap();$('#f2').value=q.chapter||'';$('#f4').value=q.q||'';['o0','o1','o2','o3','o4'].forEach((id,j)=>$('#'+id).value=q.options[j]||'');ansSet(q.answers&&q.answers.length?q.answers:[q.answer]);$('#f6').value=q.exp||''}}
 window.editQ=id=>addQ((window._aq||[]).find(x=>x.id===id));
-function addM(m){modal(m?'✏️ মেন্টর সম্পাদনা':'নতুন মেন্টর',`${fld('m1','নাম')}<div class="fld"><label>ধরন</label><select class="in" id="m2"><option value="teacher">Teacher (শিক্ষক)</option><option value="founder">Founder (ফাউন্ডার)</option><option value="cto">CTO (সিটিও)</option></select></div>${fld('m3','পরিচয় (যেমন: Cox\'s Bazar Medical College)')}${fld('m4','ইমেইল (ঐচ্ছিক)','email')}<div class="fld"><label>ছবি — ফাইল আপলোড (Cloudinary চালু থাকলে)</label><input type="file" id="m6" accept="image/*"></div>${fld('m5','অথবা ছবির লিংক (https://...)')}${m&&m.photo_url?`<div style="font-size:12px;opacity:.7">বর্তমান ছবি: ${esc(m.photo_url)} — নতুন কিছু না দিলে এটাই থাকবে</div>`:''}`,async()=>{
+function addM(m){modal(m?'✏️ মেন্টর সম্পাদনা':'নতুন মেন্টর',`${fld('m1','নাম')}<div class="fld"><label>ধরন</label><select class="in" id="m2"><option value="teacher">Teacher (শিক্ষক)</option><option value="founder">Founder (ফাউন্ডার)</option><option value="cto">CTO (সিটিও)</option></select></div>${fld('m3','পরিচয় (যেমন: Cox\'s Bazar Medical College)')}${fld('m4','ইমেইল (ঐচ্ছিক)','email')}<div class="fld"><label>ছবি — ফাইল আপলোড (Hostinger এ সেভ হবে)</label><input type="file" id="m6" accept="image/*"></div>${fld('m5','অথবা ছবির লিংক (https://...)')}${m&&m.photo_url?`<div style="font-size:12px;opacity:.7">বর্তমান ছবি: ${esc(m.photo_url)} — নতুন কিছু না দিলে এটাই থাকবে</div>`:''}`,async()=>{
  if(!v('m1'))throw new Error('নাম দাও');let photo=v('m5')||(m&&m.photo_url)||'';const f=$('#m6').files[0];
- if(f){const u=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});photo=must(await api('questions/upload','POST',{dataUrl:u})).url}
+ if(f){const u=await imgData(f);photo=must(await api('questions/upload','POST',{dataUrl:u})).url}
  const b={name:v('m1'),kind:$('#m2').value,role:v('m3'),email:v('m4'),photo_url:photo};must(await(m?api('admin/mentors/'+m.id,'PUT',b):api('admin/mentors','POST',b)));toast(m?'আপডেট হয়েছে':'মেন্টর যোগ হয়েছে')});
  if(m){$('#m1').value=m.name||'';$('#m2').value=m.kind||'teacher';$('#m3').value=m.role||'';$('#m4').value=m.email||''}}
 window.editM=id=>addM((window._am||[]).find(x=>x.id===id));
