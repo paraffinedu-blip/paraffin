@@ -23,7 +23,7 @@ async function prep(b,id,ctx){const rows=ctx?ctx.rows:(await db.query('SELECT su
  let raw=Array.isArray(b.sources)?b.sources:((b.institution||b.year)?[{i:b.institution,y:b.year}]:[]);const src=[],seen=new Set();
  for(const p of raw.slice(0,12)){let i=String(p&&p.i||'').trim().replace(/\s+/g,' '),y=BNDIG(p&&p.y||'').trim();if(!i&&!y)continue;
   if(!i)return{error:'সাল দিলে কোন প্রতিষ্ঠানে এসেছিল সেটাও দাও (যেমন: DU 2021-22)'};
-  if(!ENG.test(i))return{error:'প্রতিষ্ঠানের নামে শুধু English/বাংলা অক্ষর ও সংখ্যা চলবে (যেমন: DU, ঢাবি)'};
+  i=i.slice(0,60);
   if(y&&!YR.test(y))return{error:'সাল ঠিক নয় (যেমন: 2017 বা 2022-23)'};
   i=canonI(i);const key=ik(i)+'|'+y;if(seen.has(key))continue;seen.add(key);src.push({i,y})}
  // category: categories[] ba purono category (single ba 'a,b')

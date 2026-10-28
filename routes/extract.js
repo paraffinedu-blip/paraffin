@@ -5,7 +5,7 @@ const BN='০১২৩৪৫৬৭৮৯',dig=s=>String(s==null?'':s).replace(/[
 const ENG=/^[A-Za-z0-9\u0980-\u09FF][A-Za-z0-9\u0980-\u09FF\u200c\u200d .&'()\/-]{0,59}$/;
 const INST={'ঢাবি':'DU','ঢাকা বিশ্ববিদ্যালয়':'DU','রাবি':'RU','রাজশাহী বিশ্ববিদ্যালয়':'RU','চবি':'CU','চট্টগ্রাম বিশ্ববিদ্যালয়':'CU','জাবি':'JU','জাহাঙ্গীরনগর বিশ্ববিদ্যালয়':'JU','জবি':'JnU','জগন্নাথ বিশ্ববিদ্যালয়':'JnU','খুবি':'KU','খুলনা বিশ্ববিদ্যালয়':'KU','শাবিপ্রবি':'SUST','বুয়েট':'BUET','কুয়েট':'KUET','চুয়েট':'CUET','রুয়েট':'RUET','মেডিকেল':'MAT','বিসিএস':'BCS'};
 function normYear(y){y=dig(y).trim().replace(/[–—_\/.]/g,'-').replace(/\s+/g,'');let m=y.match(/^(\d{4})-(\d{4})$/);if(m)return m[1]+'-'+m[2].slice(2);m=y.match(/^(\d{2})-(\d{2})$/);if(m)return(+m[1]>=90?'19':'20')+m[1]+'-'+m[2];m=y.match(/^(\d{4})-(\d{2})$/);if(m)return y;m=y.match(/^(19|20)\d{2}$/);return m?y:''}
-function normInst(i){i=String(i||'').trim().replace(/[()\[\]]/g,'').replace(/\.+$/,'').replace(/\s+/g,' ');if(INST[i])return INST[i];return ENG.test(i)?i:''}
+function normInst(i){i=String(i||'').trim().replace(/[()\[\]]/g,'').replace(/\.+$/,'').replace(/\s+/g,' ');if(INST[i])return INST[i];return i.slice(0,60)}
 
 // ---- গণিতের চিহ্ন: AI LaTeX/`x^2` লিখলেও student অ্যাপে (যেখানে LaTeX render হয় না) সুন্দর Unicode দেখাবে: x², H₂O, √x, A⃗ ----
 const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','+':'⁺','-':'⁻','−':'⁻','=':'⁼','(':'⁽',')':'⁾','n':'ⁿ','i':'ⁱ','x':'ˣ','y':'ʸ','a':'ᵃ','b':'ᵇ','c':'ᶜ','d':'ᵈ','e':'ᵉ','f':'ᶠ','g':'ᵍ','h':'ʰ','j':'ʲ','k':'ᵏ','l':'ˡ','m':'ᵐ','o':'ᵒ','p':'ᵖ','r':'ʳ','s':'ˢ','t':'ᵗ','u':'ᵘ','v':'ᵛ','w':'ʷ','z':'ᶻ'};

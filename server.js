@@ -34,6 +34,29 @@ use('/api/cron',()=>require('./routes/cron'),'routes/cron');
 use('/api/live',()=>require('./routes/live'),'routes/live');
 use('/api/activity',()=>require('./routes/activity'),'routes/activity');
 use('/api',()=>require('./routes/content'),'routes/content');
+// SEO: sitemap.xml ও robots.txt (Google এর জন্য)
+{
+  const SITE = 'https://paraffin.tech';
+  const pages = ['/']; // অ্যাপটা লগইন-ভিত্তিক SPA (hash route), তাই Google এর জন্য আলাদা public page শুধু '/'। নতুন public page হলে এখানে যোগ করুন
+
+  app.get('/sitemap.xml', (req, res) => {
+    const urls = pages
+      .map(p => `  <url><loc>${SITE}${p}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>daily</changefreq><priority>${p === '/' ? '1.0' : '0.8'}</priority></url>`)
+      .join('\n');
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.type('application/xml').send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n` +
+      `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`
+    );
+  });
+
+  app.get('/robots.txt', (req, res) => {
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.type('text/plain').send(
+      `User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml`
+    );
+  });
+}
 // আপলোড করা ছবি (ডিপ্লয় বদলালেও মুছে না, কারণ ফোল্ডারটা অ্যাপের বাইরে)
 app.use('/uploads',express.static(require('./uploads').DIR,{maxAge:'30d',immutable:true,index:false,dotfiles:'ignore',setHeaders:s=>s.setHeader('X-Content-Type-Options','nosniff')}));
 // static ফাইল: image ৭ দিন, js/css ১ দিন (index.html এ ?v=N দিয়ে নতুন version আসে), html সবসময় revalidate (ETag → 304, দ্রুত). admin ফাইল সবসময় revalidate।
