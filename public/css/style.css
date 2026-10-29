@@ -180,3 +180,18 @@ button,a,.opt,.tile,.cls,.tabb,.pill{touch-action:manipulation}
 .pfl-r.danger{color:#ef4444}.pfl-r.danger .pfi-ic{background:rgba(239,68,68,.12);color:#ef4444}
 .pfi-r{border-bottom:0}.pfi-r+.pfi-r{border-top:1px solid var(--border)}.pfi{padding-bottom:6px}
 @media(min-width:720px){.pfi-r:nth-child(2){border-top:0}}
+/* ড্যাশবোর্ড: নিচের ৪টা পিল (টাইল আগের .tile স্টাইলেই) */
+.pgrp{margin:12px 16px 0;padding:10px;background:var(--card);border:1px solid var(--border);border-radius:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pbtn{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 14px;border-radius:999px;background:var(--bg);border:1px solid var(--border);color:var(--text);text-align:left;min-width:0;touch-action:manipulation;transition:transform .12s ease}
+.pbtn:active{transform:scale(.97)}.pbtn svg{width:20px;height:20px;flex:none;color:var(--accent)}.pbtn b{font-size:12px;font-weight:600;display:block;line-height:1.2}.pbtn small{font-size:10px;color:var(--dim)}
+.soon-t{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--card);color:var(--text);border:1px solid var(--border);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;z-index:80;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+/* ড্যাশবোর্ড হোভার: হালকা 3D (শুধু মাউস/ট্র্যাকপ্যাডে; "কম মোশন" সেটিং থাকলে বন্ধ) */
+.tiles,.pgrp{perspective:900px}
+.tiles .tile,.pgrp .pbtn{transform-style:preserve-3d;will-change:transform;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease,border-color .2s ease}
+.tiles .tile svg,.pgrp .pbtn svg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+.tiles .tile:hover,.tiles .tile:focus-visible{transform:translateY(-5px) rotateX(6deg) scale(1.02);border-color:var(--accent);box-shadow:0 16px 26px -12px color-mix(in srgb,var(--accent) 45%,transparent),0 3px 8px rgba(0,0,0,.06)}
+.tiles .tile:hover svg,.tiles .tile:focus-visible svg{transform:translateZ(18px) scale(1.14)}
+.pgrp .pbtn:hover,.pgrp .pbtn:focus-visible{transform:translateY(-3px) scale(1.03);border-color:var(--accent);box-shadow:0 10px 18px -10px color-mix(in srgb,var(--accent) 50%,transparent)}
+.pgrp .pbtn:hover svg,.pgrp .pbtn:focus-visible svg{transform:scale(1.15)}}
+.tiles .tile:active,.pgrp .pbtn:active{transform:scale(.97);box-shadow:none}
