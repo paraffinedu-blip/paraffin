@@ -1,4 +1,4 @@
-const r=require('express').Router(),db=require('../db'),{auth,admin}=require('../middleware'),{fail}=require('../util'),cache=require('../cache'),{limit}=require('../ratelimit');
+const r=require('express').Router(),db=require('../db'),{auth,admin,staff}=require('../middleware'),{fail}=require('../util'),cache=require('../cache'),{limit}=require('../ratelimit');
 const ENG=/^[A-Za-z0-9\u0980-\u09FF][A-Za-z0-9\u0980-\u09FF\u200c\u200d .&'()\/-]{0,59}$/, BNDIG=s=>String(s==null?'':s).replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)),YR=/^(19|20)\d{2}(-\d{2})?$/;
 const CATS=['class6','class7','class8','ssc_science','ssc_arts','ssc_commerce','hsc_science','hsc_arts','hsc_commerce','adm_medical','adm_varsity','adm_varsity_arts','adm_varsity_commerce','adm_engineering','adm_nursing','bcs'];
 const nk=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim(),ik=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g,'');
@@ -55,15 +55,15 @@ r.get('/',async(q,s)=>{try{const w=[],a=[];if(q.query.subject){w.push('subject=?
 r.get('/meta',async(q,s)=>{try{const rows=await cache.get('qmeta',30,async()=>(await db.query('SELECT subject,chapter,institution,year,sources FROM questions'))[0]),u=k=>[...new Set(rows.flatMap(x=>k==='institution'||k==='year'?parseSrc(x).map(p=>k==='institution'?p.i:p.y):[x[k]]).filter(Boolean))].sort(),ch={};rows.forEach(x=>{if(x.chapter)(ch[x.subject]=ch[x.subject]||new Set()).add(x.chapter)});
 const{sortSubjects,sortChapters}=require('../catalog'),co=await cache.get('chord',30,async()=>{try{const[[o]]=await db.query("SELECT v FROM settings WHERE k='chapter_order'");return JSON.parse((o&&o.v)||'{}')||{}}catch(e){return{}}});s.json({subjects:sortSubjects(u('subject')),institutions:(()=>{const c={};rows.forEach(x=>parseSrc(x).forEach(p=>{if(p.i)c[p.i]=(c[p.i]||0)+1}));return Object.keys(c).sort((x,y)=>c[y]-c[x]||x.localeCompare(y))})(),years:u('year').reverse(),chapters:Object.fromEntries(sortSubjects(Object.keys(ch)).map(k=>[k,sortChapters([...ch[k]],co[k])]))});}catch(e){s.status(500).json({error:fail(e)})}});
 // PDF/ছবি থেকে প্রশ্ন বের করা (AI) — নতুন, শুধু admin
-r.post('/extract',limit('extract',45,600000),auth,admin,require('./extract'));
-r.post('/',auth,admin,async(q,s)=>{try{const b=q.body,p=await prep(b,0);
+r.post('/extract',limit('extract',45,600000),auth,staff,require('./extract'));
+r.post('/',auth,staff,async(q,s)=>{try{const b=q.body,p=await prep(b,0);
  if(p.error){if(p.dup&&p.dup.row&&b.merge){const m=await mergeInto(p.dup.row,p);return s.json({ok:true,merged:m})}
   return s.status(p.dup?409:400).json({error:p.error,dup:p.dup?{id:p.dup.id,tag:p.dup.tag,category:p.dup.category}:undefined})}
  const e5=String((b.options||[])[4]||'').trim();const al=ansOf(b);if(!al.length)return s.status(400).json({error:'সঠিক উত্তর বেছে নাও'});if(al.some(j=>j===4?!e5:!String((b.options||[])[j]||'').trim()))return s.status(400).json({error:'সঠিক উত্তর হিসেবে বাছা অপশনটি ফাঁকা (ঙ হলে ৫ নম্বর অপশনও লিখতে হবে)'});
   const nid=await insQ([p.subject,p.chapter,p.tag,p.text,...four(b.options),al[0],b.exp,b.image||null],p);if(e5)await saveE(nid,e5);await saveA(nid,al);
  s.json({ok:true,subject:p.subject,chapter:p.chapter,institution:p.inst,year:p.year});}catch(e){s.status(500).json({error:fail(e)})}});
 // bulk import (max 60 rows per request; the admin page sends them in chunks of 30)
-r.post('/bulk',auth,admin,async(q,s)=>{try{const list=(q.body.rows||[]).slice(0,60),[ex]=await db.query('SELECT subject,chapter,institution,year,sources,question FROM questions'),
+r.post('/bulk',auth,staff,async(q,s)=>{try{const list=(q.body.rows||[]).slice(0,60),[ex]=await db.query('SELECT subject,chapter,institution,year,sources,question FROM questions'),
  ctx={rows:ex.map(x=>({subject:x.subject,chapter:x.chapter,institution:x.institution,sources:x.sources})),insts:new Set(ex.flatMap(x=>parseSrc(x).map(p=>p.i)).filter(Boolean)),dups:new Set(ex.map(x=>x.subject+'\u0001'+qk(x.question)))},results=[],ord=[];
  for(const[i,b]of list.entries()){const o=(b.options||[]).slice(0,5).map(x=>String(x||'').trim());while(o.length<4)o.push('');
   if(!String(b.subject||'').trim()||!String(b.q||'').trim()||o.filter(Boolean).length<2||!ansOf(b).length||ansOf(b).some(j=>!o[j])){results.push({i,error:'বিষয়, প্রশ্ন, কমপক্ষে ২টি অপশন ও সঠিক উত্তর লাগবে'});continue}
@@ -74,7 +74,7 @@ r.post('/bulk',auth,admin,async(q,s)=>{try{const list=(q.body.rows||[]).slice(0,
  if(ord&&ord.length){try{const[[o]]=await db.query("SELECT v FROM settings WHERE k='chapter_order'");let m={};try{m=JSON.parse((o&&o.v)||'{}')||{}}catch(e){}ord.forEach(([sj,ch,n])=>{(m[sj]=m[sj]||{})[ch]=n});await db.query("INSERT INTO settings(k,v) VALUES('chapter_order',?) ON DUPLICATE KEY UPDATE v=VALUES(v)",[JSON.stringify(m)])}catch(e){console.error('chapter_order',e.message)}}
  s.json({results});}catch(e){s.status(500).json({error:fail(e)})}});
 // edit: image omitted = keep old one, null = remove, string = replace
-r.put('/:id',auth,admin,async(q,s)=>{try{const b=q.body,id=+q.params.id,p=await prep(b,id);if(p.error)return s.status(p.dup?409:400).json({error:p.error});const al=ansOf(b);if(!al.length)return s.status(400).json({error:'সঠিক উত্তর বেছে নাও'});
+r.put('/:id',auth,staff,async(q,s)=>{try{const b=q.body,id=+q.params.id,p=await prep(b,id);if(p.error)return s.status(p.dup?409:400).json({error:p.error});const al=ansOf(b);if(!al.length)return s.status(400).json({error:'সঠিক উত্তর বেছে নাও'});
  const sets=['subject=?','chapter=?','tag=?','question=?','option_a=?','option_b=?','option_c=?','option_d=?','answer=?','explanation=?'],args=[p.subject,p.chapter,p.tag,p.text,...four(b.options),al[0],b.exp];
  if(b.image!==undefined){sets.push('image_url=?');args.push(b.image||null)}
  try{await db.query('UPDATE questions SET '+sets.join(',')+',institution=?,year=?,category=?,sources=? WHERE id=?',[...args,p.inst,p.year,p.cat,p.sources,id]);}
@@ -90,5 +90,5 @@ r.delete('/:id',auth,admin,async(q,s)=>{try{const id=+q.params.id;if(!id)return 
  if(!r2.affectedRows)return s.status(404).json({error:'প্রশ্নটি পাওয়া যায়নি (আগেই মুছে গেছে হতে পারে) — পেজ রিফ্রেশ করো'});
  s.json({ok:true,deleted:r2.affectedRows})}catch(e){console.error('delete question',e);s.status(500).json({error:'মোছা যায়নি: '+fail(e)})}});
 // ছবি আপলোড: Hostinger এর নিজের ডিস্কে সেভ হয় (UPLOAD_DIR, ডিফল্ট ~/paraffin-uploads) — Cloudinary লাগে না। URL: /uploads/<নাম>
-r.post('/upload',auth,admin,async(q,s)=>{try{const{saveImage}=require('../uploads');s.json({url:await saveImage(q.body&&q.body.dataUrl)})}catch(e){console.error('upload',e.message);s.status(e.code==='BAD'?400:500).json({error:e.code==='BAD'?e.message:'ছবি আপলোড হয়নি: '+e.message})}});
+r.post('/upload',auth,staff,async(q,s)=>{try{const{saveImage}=require('../uploads');s.json({url:await saveImage(q.body&&q.body.dataUrl)})}catch(e){console.error('upload',e.message);s.status(e.code==='BAD'?400:500).json({error:e.code==='BAD'?e.message:'ছবি আপলোড হয়নি: '+e.message})}});
 module.exports=r;

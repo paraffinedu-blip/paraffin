@@ -8,10 +8,10 @@ process.on('unhandledRejection',e=>console.error('unhandledRejection',e));proces
 app.use((q,s,n)=>{s.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'SAMEORIGIN','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=()','Strict-Transport-Security':'max-age=15552000'});n()});
 app.use(cors());
 // body size: সাধারণ request এ ছোট limit. বড় body (ছবি/bulk) শুধু login-করা admin বা সীমিত রুটে
-const {auth,admin:adminOnly}=require('./middleware');
-app.use('/api/admin',auth,adminOnly,express.json({limit:'14mb'}));
-app.use('/api/questions',(q,s,n)=>q.method==='GET'?n():auth(q,s,()=>adminOnly(q,s,n)),express.json({limit:'14mb'}));
-app.use('/api/books',(q,s,n)=>q.method==='GET'?n():auth(q,s,()=>adminOnly(q,s,n)),express.json({limit:'1mb'})); // GET সবার (student তালিকা দেখে), লেখা শুধু admin
+const {auth,staff}=require('./middleware');
+app.use('/api/admin',auth,staff,express.json({limit:'14mb'})); // শিক্ষক শুধু রিপোর্ট দেখতে পারে — বাকি সব routes/admin.js এ admin-only
+app.use('/api/questions',(q,s,n)=>q.method==='GET'?n():auth(q,s,()=>staff(q,s,n)),express.json({limit:'14mb'}));
+app.use('/api/books',(q,s,n)=>q.method==='GET'?n():auth(q,s,()=>require('./middleware').admin(q,s,n)),express.json({limit:'1mb'})); // GET সবার (student তালিকা দেখে), লেখা শুধু admin
 app.use('/api/reports',express.json({limit:'3mb'})); // রিপোর্টে ছোট ছবি থাকতে পারে (≤2MB)
 app.use(express.json({limit:'100kb'}));
 // /api response kokhono cache hobe na (nahole ekjoner purchase/login data onno jon dekhte pare)

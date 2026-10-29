@@ -1,5 +1,6 @@
 const r=require('express').Router(),db=require('../db'),{auth,admin,dropUser}=require('../middleware'),{fail}=require('../util'),{catStr,withCats}=require('../catalog');
-r.use(auth,admin);
+// শিক্ষক (role='teacher') এখানে শুধু রিপোর্ট দেখতে পারে (GET /reports). বাকি সব শুধু admin।
+r.use(auth,(q,s,n)=>{const role=q.user&&q.user.role;if(role==='admin')return n();if(role==='teacher'&&q.method==='GET'&&/^\/reports\/?$/.test(q.path))return n();s.status(403).json({error:'Admin only'})});
 const h=f=>async(q,s)=>{try{s.json(await f(q))}catch(e){console.error(e);s.status(500).json({error:fail(e)})}};
 const rows=async(sql,p)=>(await db.query(sql,p))[0];
 const B=require('./backup'),zl=require('zlib'),{promisify}=require('util'),gunz=promisify(zl.gunzip),gzp=promisify(zl.gzip);
@@ -8,6 +9,35 @@ r.get('/health',h(async q=>({seen_ip:q.ip,db:'ok',admin_env:!!(process.env.ADMIN
 r.get('/stats',h(async()=>{const c=async w=>(await rows('SELECT COUNT(*) c FROM '+w))[0].c;
  return{students:await c("users WHERE role='student'"),questions:await c('questions'),courses:await c('courses'),exams:await c('exams'),books:await c('books'),pending:await c("payments WHERE status='pending'")}}));
 r.get('/users',h(async()=>{const c='id,pf_no,name,phone,email,exam_type,class_name,department,role,created_at';for(const x of[c+',institution,banned,last_seen_at,last_login_at',c+',institution,banned',c+',banned',c]){try{return await rows('SELECT '+x+' FROM users ORDER BY id DESC LIMIT 3000')}catch(e){if(e.code!=='ER_BAD_FIELD_ERROR')throw e}}return[]}));
+
+// ---- শিক্ষক অ্যাকাউন্ট: admin বানায় / সরায় (শিক্ষক প্রশ্ন যোগ-এডিট ও রিপোর্ট দেখতে পারে) ----
+const _en=s=>String(s||'').replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)),_np=p=>{let d=_en(p).replace(/[\s\-()]/g,'');if(d.startsWith('+880'))d='0'+d.slice(4);else if(d.startsWith('880'))d='0'+d.slice(3);return d};
+const T_PH=/^01[3-9]\d{8}$/,T_EM=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+let _roleOk=false;
+const ensureRole=async()=>{if(_roleOk)return;try{const[[c]]=await db.query("SELECT COLUMN_TYPE t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME='role'");if(c&&!/teacher/i.test(c.t||''))await db.query("ALTER TABLE users MODIFY role ENUM('student','admin','teacher') DEFAULT 'student'");_roleOk=true}catch(e){console.error('role enum',e.message)}};
+r.get('/teachers',h(async()=>{try{return await rows("SELECT id,name,phone,email,created_at FROM users WHERE role='teacher' ORDER BY id DESC")}catch(e){return[]}}));
+r.post('/teachers',h(async q=>{
+ await ensureRole();
+ const b=q.body||{},raw=String(b.login||'').trim();if(!raw)return{error:'শিক্ষকের ফোন নম্বর বা ইমেইল দাও'};
+ const isMail=raw.includes('@'),email=isMail?raw.toLowerCase():'',phone=isMail?'':_np(raw);
+ if(isMail&&!T_EM.test(email))return{error:'ইমেইল ঠিক নয়'};
+ if(!isMail&&!T_PH.test(phone))return{error:'ফোন নম্বর ঠিক নয় (যেমন: 01712345678)'};
+ const[[u]]=isMail?await db.query('SELECT id,role FROM users WHERE email=?',[email]):await db.query('SELECT id,role FROM users WHERE phone=?',[phone]);
+ if(u){ // আগে থেকে একাউন্ট আছে → সেটাকেই শিক্ষক বানাই
+  if(u.role==='admin')return{error:'এটা অ্যাডমিন একাউন্ট'};
+  if(u.role==='teacher')return{error:'ইনি আগে থেকেই শিক্ষক'};
+  await db.query("UPDATE users SET role='teacher',banned=0 WHERE id=?",[u.id]);dropUser(u.id);return{ok:true,promoted:true}}
+ // নতুন একাউন্ট: নাম ও পাসওয়ার্ড লাগবে
+ const name=String(b.name||'').trim(),pw=String(b.password||'');
+ if(!name)return{error:'এই নম্বরে কোনো একাউন্ট নেই — নতুন বানাতে শিক্ষকের নাম দাও'};
+ if(name.length>100)return{error:'নাম ১০০ অক্ষরের মধ্যে দাও'};
+ if(pw.length<6)return{error:'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও'};
+ if(pw.length>72)return{error:'পাসওয়ার্ড সর্বোচ্চ ৭২ অক্ষর'};
+ const hash=await require('bcryptjs').hash(pw,10);
+ await db.query("INSERT INTO users(name,phone,email,password_hash,role,pf_no,category) VALUES(?,?,?,?,'teacher',?,'')",[name,phone||null,email||null,hash,await db.nextPf(false)]);
+ return{ok:true,created:true}}));
+// শিক্ষক থেকে সরানো: একাউন্ট মোছে না, সাধারণ শিক্ষার্থী হয়ে যায় (সাথে সাথে প্যানেলের access বন্ধ)
+r.delete('/teachers/:id',h(async q=>{const id=+q.params.id;const[x]=await db.query("UPDATE users SET role='student' WHERE id=? AND role='teacher'",[id]);if(!x.affectedRows)return{error:'শিক্ষক পাওয়া যায়নি'};dropUser(id);return{ok:true}}));
 // ---- ডেটাবেস ব্যাকআপ ----
 r.get('/backups',h(async()=>{await B.autoIfDue();return B.list()}));
 r.get('/backups/drive',h(async()=>{if(!B.driveReady())return{connected:false,files:[]};try{return{connected:true,files:await B.driveList()}}catch(e){return{connected:true,files:[],error:e.message}}}));
@@ -59,7 +89,7 @@ const liveOf=b=>{const on=b.is_live?1:0,st=Number(b.live_start)||null,en=Number(
 r.post('/exams',h(async q=>{const b=q.body,[x]=await db.query('INSERT INTO exams(title,sub,year,duration_min,is_live,live_start,live_end,category) VALUES(?,?,?,?,?,?,?,?)',[b.title,b.sub,b.year,+b.duration_min||30,...liveOf(b),catStr(b)]);
  const n=Array.isArray(b.question_ids)?await saveExamQs(x.insertId,b.question_ids):0;return{ok:true,id:x.insertId,questions:n}}));
 r.get('/exams/:id/questions',h(async q=>(await rows('SELECT question_id FROM exam_questions WHERE exam_id=? ORDER BY sort_order,question_id',[q.params.id])).map(x=>x.question_id)));
-r.get('/reports',h(()=>rows('SELECT r.id,r.text,r.image,r.created_at,u.name,u.phone,q.question FROM reports r LEFT JOIN users u ON u.id=r.user_id LEFT JOIN questions q ON q.id=r.question_id ORDER BY r.id DESC LIMIT 200')));
+r.get('/reports',h(async q=>{const l=await rows('SELECT r.id,r.text,r.image,r.created_at,u.name,u.phone,q.question FROM reports r LEFT JOIN users u ON u.id=r.user_id LEFT JOIN questions q ON q.id=r.question_id ORDER BY r.id DESC LIMIT 200');return q.user.role==='admin'?l:l.map(x=>({...x,phone:''}))}));
 ['notices','courses','exams','reports','mentors'].forEach(del);
 
 // ---- Mentors: add / edit / remove ----

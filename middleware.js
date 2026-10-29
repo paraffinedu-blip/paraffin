@@ -18,4 +18,5 @@ exports.dropUser=id=>cache.delete(Number(id));
 exports.auth=async(q,s,n)=>{try{q.user=await check(q)}catch(e){return s.status(e.dbDown?503:401).json({error:e.dbDown?'সার্ভার ব্যস্ত — আবার চেষ্টা করো':'Login দরকার'})}n()};
 // login ছাড়াও চলে; token ঠিক থাকলে q.user সেট হয়
 exports.optional=async(q,s,n)=>{try{q.user=await check(q)}catch(e){q.user=null}n()};
+exports.staff=(q,s,n)=>q.user&&(q.user.role==='admin'||q.user.role==='teacher')?n():s.status(403).json({error:'শুধু Admin/Teacher'});
 exports.admin=(q,s,n)=>q.user&&q.user.role==='admin'?n():s.status(403).json({error:'Admin only'});

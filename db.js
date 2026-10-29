@@ -4,7 +4,7 @@ const SCHEMA=`
 CREATE TABLE IF NOT EXISTS users(
  id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, phone VARCHAR(20) UNIQUE NULL,
  password_hash VARCHAR(100) NOT NULL, exam_type VARCHAR(20), class_name VARCHAR(20), department VARCHAR(20),
- role ENUM('student','admin') DEFAULT 'student', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+ role ENUM('student','admin','teacher') DEFAULT 'student', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS questions(
@@ -77,7 +77,7 @@ async function init(){
  if(!pool)throw err;
  // দ্রুত cold start: schema/migration আগেই হয়ে গেলে (settings.schema_ver মিললে) ৪০+ query বাদ — শুধু ১টি query।
  // schema/migration কোড বদলালে SCHEMA_VER পাল্টে দাও, তাহলে একবার পুরো init চলবে।
- const SCHEMA_VER='2026-11-02-user-answers';let fast=false;
+ const SCHEMA_VER='2026-11-03-teacher-role';let fast=false;
  try{const[[sv]]=await pool.query("SELECT v FROM settings WHERE k='schema_ver'");fast=!!sv&&sv.v===SCHEMA_VER}catch(e){}
  if(!fast){
  await pool.query(SCHEMA);
@@ -93,6 +93,7 @@ async function init(){
  await fixQuestions();
  // mentors.kind e 'cto' যোগ (পুরনো DB তে ENUM এ cto না থাকলে একবার বদলে দেয়)
  try{const[[mk]]=await pool.query("SELECT COLUMN_TYPE t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='mentors' AND COLUMN_NAME='kind'");if(mk&&!/cto/i.test(mk.t||''))await pool.query("ALTER TABLE mentors MODIFY kind ENUM('founder','cto','teacher') NOT NULL")}catch(e){console.error('migrate mentors.kind',e.message)}
+ try{const[[rc]]=await pool.query("SELECT COLUMN_TYPE t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME='role'");if(rc&&!/teacher/i.test(rc.t||''))await pool.query("ALTER TABLE users MODIFY role ENUM('student','admin','teacher') DEFAULT 'student'")}catch(e){console.error('migrate users.role',e.message)} // শিক্ষক রোল
  try{await pool.query('ALTER TABLE users ADD UNIQUE INDEX uq_users_email(email)')}catch(e){if(e.code!=='ER_DUP_KEYNAME')console.error('migrate email idx',e.message)}
  await pool.query('CREATE TABLE IF NOT EXISTS book_bookmarks(user_id INT NOT NULL, book_id INT NOT NULL, PRIMARY KEY(user_id,book_id), FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE, FOREIGN KEY(book_id) REFERENCES books(id) ON DELETE CASCADE) CHARACTER SET utf8mb4');
  await pool.query('CREATE TABLE IF NOT EXISTS course_lessons(id INT AUTO_INCREMENT PRIMARY KEY, course_id INT NOT NULL, title VARCHAR(200) NOT NULL, url VARCHAR(500) NOT NULL, sort_order INT NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(course_id) REFERENCES courses(id) ON DELETE CASCADE) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
