@@ -33,8 +33,7 @@ const TILES=[['qbank','Question Bank','প্রশ্নব্যাংক','bo
 // ড্যাশবোর্ড: ৩×৩ গ্রিড + নিচে ৪টা পিল (১ = শীঘ্রই আসছে)। [id, label, icon, soon]
 const GRID=[['prep','Preparation','প্রস্তুতি','notebook-pen',1],['qbank','Question Bank','প্রশ্নব্যাংক','book-open'],['exam','Exam','পরীক্ষা','clipboard-list'],['quiz','Quiz','কুইজ','sparkles'],['study','Study House','স্টাডি হাউস','home'],['course','Course','কোর্স','graduation-cap'],['mentor','Mentor','শিক্ষক ও ফাউন্ডার','users'],['pdfbooks','PDF & Books','বই ও নোট','file-text'],['bookmark','Bookmark','বুকমার্ক','bookmark']];
 const PILLS=[['vocab','Vocab Baaz','ভোক্যাব বাজ','brain',1],['paradox','Paradox','টপিক ভিত্তিক টেস্ট','target'],['game','Study with Game','গেমে পড়ো','gamepad-2',1],['dod','Do or Die','ডু অর ডাই','trophy',1]];
-const soonT=n=>{document.querySelectorAll('.soon-t').forEach(x=>x.remove());const d=document.createElement('div');d.className='soon-t';d.textContent=n+' — শীঘ্রই আসছে';document.body.appendChild(d);setTimeout(()=>d.remove(),1800)};
-const act=t=>t[4]?`soonT('${t[1]}')`:`go('${t[0]}')`,dTile=t=>`<button class="tile" onclick="${act(t)}">${ic(t[3])}<div><b>${t[1]}</b><small>${t[2]}</small></div></button>`,dPill=t=>`<button class="pbtn" onclick="${act(t)}">${ic(t[3])}<div><b>${t[1]}</b><small>${t[2]}</small></div></button>`;
+const act=t=>`go('${t[0]}')`,dTile=t=>`<button class="tile" onclick="${act(t)}">${ic(t[3])}<div><b>${t[1]}</b><small>${t[2]}</small></div></button>`,dPill=t=>`<button class="pbtn" onclick="${act(t)}">${ic(t[3])}<div><b>${t[1]}</b><small>${t[2]}</small></div></button>`;
 const NAV=[['dashboard','হোম','home'],['qbank','প্রশ্ন','book-open'],['exam','পরীক্ষা','clipboard-list'],['course','কোর্স','graduation-cap'],['profile','প্রোফাইল','user']];
 // (নমুনা SAMPLE প্রশ্ন সরানো হয়েছে)
 const ic=n=>`<i data-lucide="${n}"></i>`;
@@ -504,6 +503,7 @@ async function forgot(){const f=S.fg=S.fg||{step:1,id:''},lk=f.phone?`<a href="t
  <p id="fer" style="color:#dc2626;font-size:13px;margin-bottom:10px"></p></div>
  ${f.step===1?`<button class="btn" style="max-width:none" onclick="forgotReq()">রিকোয়েস্ট পাঠাও</button><button onclick="fgKeep();S.fg.step=2;render()" style="display:block;margin:14px auto 0;color:var(--accent);font-size:13px;font-weight:600">আমার কাছে কোড আছে</button>`:`<button class="btn" style="max-width:none" onclick="forgotDo()">পাসওয়ার্ড বদলাও</button>`}</div>`}
 const SCR={mystats,forgot,bookmark,subtopics,study,qbank,qlist,quiz,play,exam,readexam,course,coursedetail,paradox,pchapter,ptopic,pnotes,pdfbooks,support,mentor,profile,login};
+Object.assign(SCR,{prep:()=>soon('Preparation'),vocab:()=>soon('Vocab Baaz'),game:()=>soon('Study with Game'),dod:()=>soon('Do or Die')}); // নতুন ফিচার: শীঘ্রই আসছে পেজ (ভেতরে খোলে, ব্যাক বাটনসহ)
 // উপরের চিকন loading bar: পেজ ১২০ms এর বেশি সময় নিলে দেখায় (তাড়াতাড়ি হলে ঝলক দেয় না)
 let PBT=0;
 function pbOn(){clearTimeout(PBT);PBT=setTimeout(()=>{let e=document.getElementById('pbar');if(!e){e=document.createElement('div');e.id='pbar';document.body.prepend(e)}e.style.transition='none';e.style.width='0';e.style.opacity='1';void e.offsetWidth;e.style.transition='width 8s cubic-bezier(.1,.7,.3,1)';e.style.width='85%'},120)}
