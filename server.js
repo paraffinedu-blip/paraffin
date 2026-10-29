@@ -66,6 +66,9 @@ app.use(express.static(path.join(__dirname,'public'),{setHeaders:(s,f)=>{const f
  if(/\/admin\//.test(fp)||/\.html?$/.test(fp))s.setHeader('Cache-Control','public, max-age=0, s-maxage=60, must-revalidate');
  else if(/\.(js|css)$/.test(fp))s.setHeader('Cache-Control','public, max-age=86400, stale-while-revalidate=604800');
  else s.setHeader('Cache-Control','public, max-age=604800, stale-while-revalidate=2592000')}}));
+// Clean URL (/dashboard, /qbank ...) refresh/share korle o index.html dey (SPA fallback). /api, /admin, /uploads ar file (.js .css .jpg) ager moto-i thake.
+// Login-er pichoner page Google index korbe na (noindex); shudhu '/' index hobe.
+app.get(/^\/(?!api\/|admin(?:\/|$)|uploads\/)\w+\/?$/,(q,s,n)=>{try{s.set({'Cache-Control':'public, max-age=0, s-maxage=60, must-revalidate','X-Robots-Tag':'noindex, follow'});s.type('html').send(idxHtml())}catch(e){n()}});
 app.use((e,q,s,n)=>{if(e&&e.type==='entity.too.large')return s.status(413).json({error:'ডাটা অনেক বড়'});if(e&&(e.type==='entity.parse.failed'||e.status===400))return s.status(400).json({error:'ভুল request'});console.error(e);s.status(500).json({error:require('./util').fail(e)})});
 app.listen(process.env.PORT||3000,()=>console.log('Paraffin: http://localhost:3000'));
 module.exports=app;
