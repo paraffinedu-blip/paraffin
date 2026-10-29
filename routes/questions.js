@@ -42,6 +42,8 @@ const four=a=>{const o=(a||[]).slice(0,4).map(x=>String(x==null?'':x));while(o.l
 // 5 নম্বর অপশন (ঙ) ঐচ্ছিক — আলাদা column এ; column না থাকলেও বাকি সব আগের মতো চলে
 const saveA=async(id,l)=>{if(!id)return;const v=l.length>1?l.join(','):'';try{await db.query('UPDATE questions SET answers=? WHERE id=?',[v,id])}catch(e){if(e.code==='ER_BAD_FIELD_ERROR'){try{await db.query("ALTER TABLE questions ADD COLUMN answers VARCHAR(20) NOT NULL DEFAULT '' AFTER answer");await db.query('UPDATE questions SET answers=? WHERE id=?',[v,id]);return}catch(e2){console.error('answers column',e2.message);if(l.length>1)throw e2}}else{console.error('answers',e.message);if(l.length>1)throw e}}};
 const saveE=async(id,v)=>{v=String(v==null?'':v).trim();if(!id)return;try{await db.query('UPDATE questions SET option_e=? WHERE id=?',[v||null,id])}catch(e){if(v)console.error('option_e',e.message)}};
+// কে প্রশ্ন যোগ করেছে (added_by: users.id; .env admin = 0). কলাম না থাকলেও প্রশ্ন যোগ আটকায় না
+const setAuthor=async(ids,u)=>{if(!ids.length)return;try{await db.query('UPDATE questions SET added_by=? WHERE id IN(?)',[u&&u.id?+u.id:0,ids])}catch(e){if(e.code!=='ER_BAD_FIELD_ERROR')console.error('added_by',e.message)}};
 const insQ=async(args,p)=>{let r;try{[r]=await db.query(INS,[...args,p.inst,p.year,p.cat,p.sources])}catch(e){if(e.code!=='ER_BAD_FIELD_ERROR')throw e;[r]=await db.query(INS_OLD,args)}return r&&r.insertId};
 // same prosno ager thekei thakle: notun (prothisthan+sal) o category gulo oi prosner sathe jure dei
 async function mergeInto(row,p){const have=parseSrc(row),seen=new Set(have.map(x=>ik(x.i)+'|'+x.y)),all=[...have];for(const x of p.src)if(!seen.has(ik(x.i)+'|'+x.y)){seen.add(ik(x.i)+'|'+x.y);all.push(x)}
@@ -55,24 +57,30 @@ r.get('/',async(q,s)=>{try{const w=[],a=[];if(q.query.subject){w.push('subject=?
 r.get('/meta',async(q,s)=>{try{const rows=await cache.get('qmeta',30,async()=>(await db.query('SELECT subject,chapter,institution,year,sources FROM questions'))[0]),u=k=>[...new Set(rows.flatMap(x=>k==='institution'||k==='year'?parseSrc(x).map(p=>k==='institution'?p.i:p.y):[x[k]]).filter(Boolean))].sort(),ch={};rows.forEach(x=>{if(x.chapter)(ch[x.subject]=ch[x.subject]||new Set()).add(x.chapter)});
 const{sortSubjects,sortChapters}=require('../catalog'),co=await cache.get('chord',30,async()=>{try{const[[o]]=await db.query("SELECT v FROM settings WHERE k='chapter_order'");return JSON.parse((o&&o.v)||'{}')||{}}catch(e){return{}}});s.json({subjects:sortSubjects(u('subject')),institutions:(()=>{const c={};rows.forEach(x=>parseSrc(x).forEach(p=>{if(p.i)c[p.i]=(c[p.i]||0)+1}));return Object.keys(c).sort((x,y)=>c[y]-c[x]||x.localeCompare(y))})(),years:u('year').reverse(),chapters:Object.fromEntries(sortSubjects(Object.keys(ch)).map(k=>[k,sortChapters([...ch[k]],co[k])]))});}catch(e){s.status(500).json({error:fail(e)})}});
 // PDF/ছবি থেকে প্রশ্ন বের করা (AI) — নতুন, শুধু admin
+// প্রশ্নব্যাংকের "যোগ করেছেন" ফিল্টারের জন্য: কোন শিক্ষক/অ্যাডমিন কোন প্রশ্নগুলো যোগ করেছে
+r.get('/authors',auth,staff,async(q,s)=>{try{let rows=[];try{[rows]=await db.query('SELECT id,added_by FROM questions WHERE added_by IS NOT NULL')}catch(e){if(e.code!=='ER_BAD_FIELD_ERROR')throw e}
+ const by={};rows.forEach(x=>(by[x.added_by]=by[x.added_by]||[]).push(x.id));
+ const ids=Object.keys(by).map(Number).filter(Boolean),us=ids.length?(await db.query('SELECT id,name,role FROM users WHERE id IN(?)',[ids]))[0]:[],ts=(await db.query("SELECT id,name,role FROM users WHERE role='teacher'"))[0],U=new Map([...us,...ts].map(u=>[u.id,u]));
+ const groups=[...new Set([...Object.keys(by).map(Number),...ts.map(t=>t.id)])].map(id=>{const u=U.get(id);return{id,name:id===0?'অ্যাডমিন':u?u.name:'(মুছে ফেলা ব্যবহারকারী)',role:id===0?'admin':u?u.role:'deleted',me:id===(q.user.id||0),ids:by[id]||[]}});
+ s.json({groups})}catch(e){s.status(500).json({error:fail(e)})}});
 r.post('/extract',limit('extract',45,600000),auth,staff,require('./extract'));
 r.post('/',auth,staff,async(q,s)=>{try{const b=q.body,p=await prep(b,0);
  if(p.error){if(p.dup&&p.dup.row&&b.merge){const m=await mergeInto(p.dup.row,p);return s.json({ok:true,merged:m})}
   return s.status(p.dup?409:400).json({error:p.error,dup:p.dup?{id:p.dup.id,tag:p.dup.tag,category:p.dup.category}:undefined})}
  const e5=String((b.options||[])[4]||'').trim();const al=ansOf(b);if(!al.length)return s.status(400).json({error:'সঠিক উত্তর বেছে নাও'});if(al.some(j=>j===4?!e5:!String((b.options||[])[j]||'').trim()))return s.status(400).json({error:'সঠিক উত্তর হিসেবে বাছা অপশনটি ফাঁকা (ঙ হলে ৫ নম্বর অপশনও লিখতে হবে)'});
-  const nid=await insQ([p.subject,p.chapter,p.tag,p.text,...four(b.options),al[0],b.exp,b.image||null],p);if(e5)await saveE(nid,e5);await saveA(nid,al);
+  const nid=await insQ([p.subject,p.chapter,p.tag,p.text,...four(b.options),al[0],b.exp,b.image||null],p);if(e5)await saveE(nid,e5);await saveA(nid,al);await setAuthor([nid],q.user);
  s.json({ok:true,subject:p.subject,chapter:p.chapter,institution:p.inst,year:p.year});}catch(e){s.status(500).json({error:fail(e)})}});
 // bulk import (max 60 rows per request; the admin page sends them in chunks of 30)
 r.post('/bulk',auth,staff,async(q,s)=>{try{const list=(q.body.rows||[]).slice(0,60),[ex]=await db.query('SELECT subject,chapter,institution,year,sources,question FROM questions'),
- ctx={rows:ex.map(x=>({subject:x.subject,chapter:x.chapter,institution:x.institution,sources:x.sources})),insts:new Set(ex.flatMap(x=>parseSrc(x).map(p=>p.i)).filter(Boolean)),dups:new Set(ex.map(x=>x.subject+'\u0001'+qk(x.question)))},results=[],ord=[];
+ ctx={rows:ex.map(x=>({subject:x.subject,chapter:x.chapter,institution:x.institution,sources:x.sources})),insts:new Set(ex.flatMap(x=>parseSrc(x).map(p=>p.i)).filter(Boolean)),dups:new Set(ex.map(x=>x.subject+'\u0001'+qk(x.question)))},results=[],ord=[],nids=[];
  for(const[i,b]of list.entries()){const o=(b.options||[]).slice(0,5).map(x=>String(x||'').trim());while(o.length<4)o.push('');
   if(!String(b.subject||'').trim()||!String(b.q||'').trim()||o.filter(Boolean).length<2||!ansOf(b).length||ansOf(b).some(j=>!o[j])){results.push({i,error:'বিষয়, প্রশ্ন, কমপক্ষে ২টি অপশন ও সঠিক উত্তর লাগবে'});continue}
   const p=await prep({...b,options:o.slice(0,4)},0,ctx);if(p.error){results.push({i,error:p.error});continue}
-  const nid=await insQ([p.subject,p.chapter,p.tag,p.text,...o.slice(0,4),ansOf(b)[0],b.exp||'',okImg(b.image)],p);if(o[4])await saveE(nid,o[4]);await saveA(nid,ansOf(b));
+  const nid=await insQ([p.subject,p.chapter,p.tag,p.text,...o.slice(0,4),ansOf(b)[0],b.exp||'',okImg(b.image)],p);if(o[4])await saveE(nid,o[4]);await saveA(nid,ansOf(b));nids.push(nid);
   ctx.rows.push({subject:p.subject,chapter:p.chapter,institution:p.inst,sources:p.sources});p.src.forEach(x=>ctx.insts.add(x.i));ctx.dups.add(p.subject+'\u0001'+p.key);results.push({i,ok:true});const cn=Math.round(+b.chapter_no);if(p.chapter&&cn>=1&&cn<=99)ord.push([p.subject,p.chapter,cn]);}
  // বইয়ের অধ্যায়-নম্বর জমা (ছাত্রদের অ্যাপে অধ্যায় সঠিক ক্রমে সাজাতে)
  if(ord&&ord.length){try{const[[o]]=await db.query("SELECT v FROM settings WHERE k='chapter_order'");let m={};try{m=JSON.parse((o&&o.v)||'{}')||{}}catch(e){}ord.forEach(([sj,ch,n])=>{(m[sj]=m[sj]||{})[ch]=n});await db.query("INSERT INTO settings(k,v) VALUES('chapter_order',?) ON DUPLICATE KEY UPDATE v=VALUES(v)",[JSON.stringify(m)])}catch(e){console.error('chapter_order',e.message)}}
- s.json({results});}catch(e){s.status(500).json({error:fail(e)})}});
+ await setAuthor(nids,q.user);s.json({results});}catch(e){s.status(500).json({error:fail(e)})}});
 // edit: image omitted = keep old one, null = remove, string = replace
 r.put('/:id',auth,staff,async(q,s)=>{try{const b=q.body,id=+q.params.id,p=await prep(b,id);if(p.error)return s.status(p.dup?409:400).json({error:p.error});const al=ansOf(b);if(!al.length)return s.status(400).json({error:'সঠিক উত্তর বেছে নাও'});
  const sets=['subject=?','chapter=?','tag=?','question=?','option_a=?','option_b=?','option_c=?','option_d=?','answer=?','explanation=?'],args=[p.subject,p.chapter,p.tag,p.text,...four(b.options),al[0],b.exp];

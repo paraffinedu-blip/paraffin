@@ -18,15 +18,15 @@ const ensureRole=async()=>{if(_roleOk)return;try{const[[c]]=await db.query("SELE
 r.get('/teachers',h(async()=>{try{return await rows("SELECT id,name,phone,email,created_at FROM users WHERE role='teacher' ORDER BY id DESC")}catch(e){return[]}}));
 r.post('/teachers',h(async q=>{
  await ensureRole();
- const b=q.body||{},raw=String(b.login||'').trim();if(!raw)return{error:'শিক্ষকের ফোন নম্বর বা ইমেইল দাও'};
+ const b=q.body||{};
+ const promote=async u=>{if(u.role==='admin')return{error:'এটা অ্যাডমিন একাউন্ট'};if(u.role==='teacher')return{error:'ইনি আগে থেকেই শিক্ষক'};await db.query("UPDATE users SET role='teacher',banned=0 WHERE id=?",[u.id]);dropUser(u.id);return{ok:true,promoted:true}};
+ if(b.id){const[[u]]=await db.query('SELECT id,role FROM users WHERE id=?',[+b.id]);return u?promote(u):{error:'ইউজার পাওয়া যায়নি'}} // শিক্ষার্থীর তালিকা থেকে সরাসরি
+ const raw=String(b.login||'').trim();if(!raw)return{error:'শিক্ষকের ফোন নম্বর বা ইমেইল দাও'};
  const isMail=raw.includes('@'),email=isMail?raw.toLowerCase():'',phone=isMail?'':_np(raw);
  if(isMail&&!T_EM.test(email))return{error:'ইমেইল ঠিক নয়'};
  if(!isMail&&!T_PH.test(phone))return{error:'ফোন নম্বর ঠিক নয় (যেমন: 01712345678)'};
  const[[u]]=isMail?await db.query('SELECT id,role FROM users WHERE email=?',[email]):await db.query('SELECT id,role FROM users WHERE phone=?',[phone]);
- if(u){ // আগে থেকে একাউন্ট আছে → সেটাকেই শিক্ষক বানাই
-  if(u.role==='admin')return{error:'এটা অ্যাডমিন একাউন্ট'};
-  if(u.role==='teacher')return{error:'ইনি আগে থেকেই শিক্ষক'};
-  await db.query("UPDATE users SET role='teacher',banned=0 WHERE id=?",[u.id]);dropUser(u.id);return{ok:true,promoted:true}}
+ if(u)return promote(u); // আগে থেকে একাউন্ট আছে → সেটাকেই শিক্ষক বানাই
  // নতুন একাউন্ট: নাম ও পাসওয়ার্ড লাগবে
  const name=String(b.name||'').trim(),pw=String(b.password||'');
  if(!name)return{error:'এই নম্বরে কোনো একাউন্ট নেই — নতুন বানাতে শিক্ষকের নাম দাও'};
