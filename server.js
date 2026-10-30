@@ -37,11 +37,11 @@ use('/api',()=>require('./routes/content'),'routes/content');
 // SEO: sitemap.xml ও robots.txt (Google এর জন্য)
 {
   const SITE = 'https://paraffin.tech';
-  const pages = ['/']; // অ্যাপটা লগইন-ভিত্তিক SPA (hash route), তাই Google এর জন্য আলাদা public page শুধু '/'। নতুন public page হলে এখানে যোগ করুন
+  const pages = ['/', '/privacy', '/terms']; // অ্যাপটা লগইন-ভিত্তিক SPA (hash route), তাই Google এর জন্য আলাদা public page শুধু '/'। নতুন public page হলে এখানে যোগ করুন
 
   app.get('/sitemap.xml', (req, res) => {
     const urls = pages
-      .map(p => `  <url><loc>${SITE}${p}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>daily</changefreq><priority>${p === '/' ? '1.0' : '0.8'}</priority></url>`)
+      .map(p => `  <url><loc>${SITE}${p}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>daily</changefreq><priority>${p === '/' ? '1.0' : '0.3'}</priority></url>`)
       .join('\n');
     res.set('Cache-Control', 'public, max-age=3600');
     res.type('application/xml').send(
@@ -66,6 +66,8 @@ app.use(express.static(path.join(__dirname,'public'),{setHeaders:(s,f)=>{const f
  if(/\/admin\//.test(fp)||/\.html?$/.test(fp))s.setHeader('Cache-Control','public, max-age=0, s-maxage=60, must-revalidate');
  else if(/\.(js|css)$/.test(fp))s.setHeader('Cache-Control','public, max-age=86400, stale-while-revalidate=604800');
  else s.setHeader('Cache-Control','public, max-age=604800, stale-while-revalidate=2592000')}}));
+// /privacy ও /terms: public, index-যোগ্য পাতা (Google OAuth ও SEO র জন্য) — SPA fallback এর আগে
+{const L=require('./pages');app.get(['/privacy','/privacy/','/terms','/terms/'],(q,s)=>{s.set('Cache-Control','public, max-age=0, s-maxage=300, must-revalidate');s.type('html').send(L.html(L.paths['/'+q.path.replace(/\//g,'')]))})}
 // Clean URL (/dashboard, /qbank ...) refresh/share korle o index.html dey (SPA fallback). /api, /admin, /uploads ar file (.js .css .jpg) ager moto-i thake.
 // Login-er pichoner page Google index korbe na (noindex); shudhu '/' index hobe.
 app.get(/^\/(?!api\/|admin(?:\/|$)|uploads\/)\w+\/?$/,(q,s,n)=>{try{s.set({'Cache-Control':'public, max-age=0, s-maxage=60, must-revalidate','X-Robots-Tag':'noindex, follow'});s.type('html').send(idxHtml())}catch(e){n()}});

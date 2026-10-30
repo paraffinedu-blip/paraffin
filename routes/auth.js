@@ -53,6 +53,53 @@ r.post('/login',async(q,s)=>{try{
  s.json({token:sign(u,u.password_hash),name:u.name,role:u.role,category:deriveCat(u)});
 }catch(e){console.error(e);s.status(500).json({error:fail(e)});}});
 
+// ================= Google দিয়ে সাইন ইন / সাইন আপ (Google Identity Services) =================
+// Client শুধু Google এর ID token পাঠায়; server Google এর tokeninfo দিয়ে যাচাই করে (aud = আমাদের GOOGLE_CLIENT_ID, ইমেইল verified, মেয়াদ বাকি)।
+// নতুন Gmail হলে শিক্ষার্থীকে কিসের প্রস্তুতি/ক্লাস/বিভাগ/প্রতিষ্ঠান দিতেই হবে — না দিলে একাউন্ট হয় না।
+const {CATS}=require('../catalog');
+const GCID=()=>String(process.env.GOOGLE_CLIENT_ID||'').trim();
+r.get('/config',(q,s)=>s.json({googleClientId:GCID()}));
+async function gVerify(cred){
+ if(!GCID())return{code:503,err:'Google লগইন এখনো চালু হয়নি — অন্য উপায়ে লগইন করো'};
+ cred=String(cred||'');if(cred.length<100||cred.length>4000)return{code:400,err:'Google থেকে ভুল তথ্য এসেছে — আবার চেষ্টা করো',expired:true};
+ const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);
+ try{const x=await fetch('https://oauth2.googleapis.com/tokeninfo?id_token='+encodeURIComponent(cred),{signal:ac.signal}),d=await x.json().catch(()=>({}));
+  if(!x.ok||d.aud!==GCID()||!/^(https:\/\/)?accounts\.google\.com$/.test(String(d.iss||''))||!(d.email_verified===true||d.email_verified==='true')||!d.email||!d.sub||Number(d.exp)*1000<Date.now())return{code:401,err:'Google সাইন-ইন যাচাই হয়নি — আবার Google দিয়ে সাইন ইন করো',expired:true};
+  return{sub:String(d.sub),email:String(d.email).trim().toLowerCase(),name:String(d.name||'').replace(/\s+/g,' ').trim().slice(0,100)}}
+ catch(e){return{code:503,err:'Google এর সাথে যোগাযোগ হয়নি — আবার চেষ্টা করো'}}
+ finally{clearTimeout(t)}}
+let gcReady;const gcInit=()=>gcReady||(gcReady=db.query('ALTER TABLE users ADD COLUMN google_sub VARCHAR(40) NULL').catch(e=>{if(e.code!=='ER_DUP_FIELDNAME')console.error('google_sub col',e.message)}));
+const gFind=async g=>{await gcInit();const[[u]]=await db.query('SELECT * FROM users WHERE google_sub=? OR email=? ORDER BY (google_sub=?) DESC LIMIT 1',[g.sub,g.email,g.sub]);return u||null};
+r.post('/google',limit('google',40,900000),async(q,s)=>{try{
+ const g=await gVerify(q.body&&q.body.credential);if(g.err)return s.status(g.code).json({error:g.err,expired:!!g.expired});
+ const u=await gFind(g);
+ if(!u)return s.json({needsSignup:true,name:g.name,email:g.email});
+ if(u.role!=='student')return s.status(403).json({error:'এই একাউন্টে Google দিয়ে লগইন চলবে না — ফোন/ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করো'});
+ if(u.google_sub!==g.sub)return s.status(409).json({error:'এই Gmail দিয়ে আগেই পাসওয়ার্ড দিয়ে একাউন্ট খোলা হয়েছে — ওই Gmail ও পাসওয়ার্ড দিয়ে লগইন করো'});
+ if(u.banned)return s.status(403).json({error:'আপনার একাউন্ট ব্যান করা হয়েছে — সাপোর্টে যোগাযোগ করুন',banned:true});
+ A.touch(u.id,'last_login_at');A.touch(u.id,'last_seen_at');A.log(u.id,'login',{sid:q.body&&q.body.sid,screen:'login',label:'google'});
+ s.json({token:sign(u,u.password_hash),name:u.name,role:u.role,category:deriveCat(u)});
+}catch(e){console.error(e);s.status(500).json({error:fail(e)})}});
+r.post('/google-register',limit('google_reg',10,3600000),async(q,s)=>{try{
+ const b=q.body||{},g=await gVerify(b.credential);if(g.err)return s.status(g.code).json({error:g.err,expired:!!g.expired});
+ const name=String(b.name||'').replace(/\s+/g,' ').trim()||g.name,inst=String(b.institution||'').replace(/\s+/g,' ').trim(),phone=normPhone(b.phone),category=String(b.category||''),exam_type=String(b.exam_type||'').trim();
+ // শিক্ষার্থীর ধরন বোঝার তথ্য বাধ্যতামূলক
+ if(!name)return s.status(400).json({error:'নাম দাও'});
+ if(name.length>100)return s.status(400).json({error:'নাম ১০০ অক্ষরের মধ্যে দাও'});
+ if(inst.length<2)return s.status(400).json({error:'স্কুল/কলেজ/কোচিংয়ের নাম দাও'});
+ if(inst.length>150)return s.status(400).json({error:'প্রতিষ্ঠানের নাম ১৫০ অক্ষরের মধ্যে দাও'});
+ if(!exam_type||!CATS.includes(category))return s.status(400).json({error:'কিসের প্রস্তুতি নিচ্ছ, ক্লাস/বিভাগ — সব তথ্য দাও'});
+ if(phone&&!PH.test(phone))return s.status(400).json({error:'ফোন নম্বর ঠিক নয় (যেমন: 01712345678)'});
+ if(await gFind(g))return s.status(409).json({error:'এই Gmail দিয়ে আগে থেকেই একাউন্ট আছে — লগইন করো'});
+ if(phone){const[d]=await db.query('SELECT id FROM users WHERE phone=?',[phone]);if(d.length)return s.status(400).json({error:'এই ফোন নম্বর আগে থেকেই আছে — ফোন ছাড়া চেষ্টা করো বা লগইন করো'})}
+ for(const t of['payments','results','bookmarks','book_bookmarks']){try{await db.query('DELETE FROM '+t+' WHERE user_id IS NOT NULL AND user_id NOT IN(SELECT id FROM users)')}catch(e){console.error('orphan clean',t,e.message)}}
+ const hash=await bcrypt.hash(crypto.randomBytes(24).toString('hex'),10); // পাসওয়ার্ড নেই (random) — শুধু Google দিয়েই ঢোকা যাবে
+ const ins=async()=>db.query('INSERT INTO users(name,phone,email,password_hash,exam_type,class_name,department,pf_no,category,institution,google_sub) VALUES(?,?,?,?,?,?,?,?,?,?,?)',[name,phone||null,g.email,hash,exam_type.slice(0,100),String(b.class_name||'').slice(0,100)||null,String(b.department||'').slice(0,100)||null,await db.nextPf(false),category,inst,g.sub]);
+ let x;try{[x]=await ins()}catch(e){if(e.code==='ER_BAD_NULL_ERROR'||e.code==='ER_DATA_TOO_LONG'){await db.fixUsers();[x]=await ins()}else if(e.code==='ER_BAD_FIELD_ERROR'){await db.query('ALTER TABLE users ADD COLUMN institution VARCHAR(150) NULL').catch(()=>{});[x]=await ins()}else throw e}
+ A.log(x.insertId,'register',{sid:b.sid,screen:'onboard',label:('g:'+category).slice(0,30)});
+ s.json({token:sign({id:x.insertId,role:'student'},hash),name,category});
+}catch(e){console.error(e);s.status(e.code==='ER_DUP_ENTRY'?400:500).json({error:e.code==='ER_DUP_ENTRY'?'এই ফোন/ইমেইল আগে থেকেই আছে — লগইন করো':fail(e)})}});
+
 const hasAdmin=async()=>!!(process.env.ADMIN_PHONE&&process.env.ADMIN_PASSWORD)||(await db.query("SELECT id FROM users WHERE role='admin' LIMIT 1"))[0].length>0;
 r.get('/setup-status',async(q,s)=>{try{s.json({needsSetup:!(await hasAdmin())})}catch(e){s.status(500).json({error:fail(e)})}});
 r.post('/setup-admin',limit('setup',10,3600000),async(q,s)=>{try{
