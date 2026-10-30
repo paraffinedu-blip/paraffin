@@ -80,13 +80,20 @@ let GCFG,GSDK,GINIT;
 const gCfg=()=>GCFG||(GCFG=fetch('/api/auth/config').then(r=>r.json()).catch(()=>({})));
 const gSdk=()=>GSDK||(GSDK=new Promise((ok,no)=>{const x=document.createElement('script');x.src='https://accounts.google.com/gsi/client';x.async=true;x.onload=ok;x.onerror=()=>{GSDK=null;no()};document.head.appendChild(x)}));
 const legalLinks=()=>`<a href="/privacy" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">প্রাইভেসি পলিসি</a> · <a href="/terms" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">শর্তাবলি</a>`,legalLine=()=>`<div class="dim sm" style="text-align:center;margin-top:18px;line-height:1.7">একাউন্ট খুলে তুমি আমাদের ${legalLinks()} মেনে নিচ্ছ।</div>`;
-const gWrap=()=>`<div class="gwrap" style="margin-top:16px"><div class="dim sm" style="text-align:center;margin-bottom:10px">অথবা</div><div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div></div>`;
+const GLOGO='<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+const gWrap=()=>`<div class="gwrap" style="margin-top:16px"><div class="dim sm" style="text-align:center;margin-bottom:10px">অথবা</div><div id="gbtn" style="position:relative;height:52px;display:none"></div></div>`;
 const gNote=()=>S.gcred?`<div class="dim sm" style="text-align:center;margin:-8px 0 12px">${bkEsc(S.gemail)} — এই Gmail দিয়ে এখনো একাউন্ট নেই। নিচের তথ্যগুলো দিলে একাউন্ট খোলা হবে।</div>`:'';
+// দেখতে অ্যাপের নিজস্ব বাটন; ওপরে Google এর আসল (প্রায় স্বচ্ছ) বাটন বসানো থাকে, তাই ক্লিক Google এর নিরাপদ popup এ যায়।
 async function gMount(){const el=document.getElementById('gbtn');if(!el||el.dataset.m)return;el.dataset.m='1';
- const c=await gCfg();if(!c.googleClientId){const w=el.closest('.gwrap');if(w)w.remove();return}
+ const rm=()=>{const w=el.closest('.gwrap');if(w)w.remove()};
+ const c=await gCfg();if(!c.googleClientId)return rm();
  try{await gSdk();if(!GINIT){google.accounts.id.initialize({client_id:c.googleClientId,callback:gCb,ux_mode:'popup',auto_select:false});GINIT=1}
-  google.accounts.id.renderButton(el,{theme:S.theme==='dark'?'filled_black':'outline',size:'large',shape:'pill',text:S.screen==='login'?'signin_with':'continue_with',width:Math.min(320,el.clientWidth||320),locale:'bn'})}
- catch(e){const w=el.closest('.gwrap');if(w)w.remove()}}
+  el.style.display='block';
+  el.innerHTML=`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:16px;color:var(--text);font-weight:600;font-size:15px;pointer-events:none">${GLOGO}<span>Google দিয়ে চালিয়ে যাও</span></div><div class="gov" style="position:absolute;left:0;top:0;width:400px;height:40px;transform-origin:0 0;opacity:.01;overflow:hidden"></div>`;
+  const ov=el.querySelector('.gov');google.accounts.id.renderButton(ov,{theme:'outline',size:'large',shape:'rectangular',text:'continue_with',width:400,locale:'bn'});
+  const fit=()=>{if(!document.body.contains(el))return;const w=el.clientWidth,h=el.clientHeight;if(w&&h)ov.style.transform='scale('+(w/400)+','+(h/40)+')'};
+  fit();removeEventListener('resize',window._gfit);window._gfit=fit;addEventListener('resize',fit)}
+ catch(e){rm()}}
 async function gCb(resp){const er=m=>{const e=$('#er');if(e)e.textContent=m};
  if(!resp||!resp.credential)return er('Google থেকে তথ্য আসেনি — আবার চেষ্টা করো');
  const d=await post('auth/google',{credential:resp.credential,sid:LV.sid});
