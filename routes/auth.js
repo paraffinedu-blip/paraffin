@@ -16,10 +16,10 @@ r.post('/register',limit('register',10,3600000),async(q,s)=>{try{const{name,pass
  if(inst.length>150)return s.status(400).json({error:'প্রতিষ্ঠানের নাম ১৫০ অক্ষরের মধ্যে দাও'});
  if(email.length>120)return s.status(400).json({error:'ইমেইল অনেক লম্বা'});
  if(String(password).length>72)return s.status(400).json({error:'পাসওয়ার্ড সর্বোচ্চ ৭২ অক্ষর'});
- if(!phone&&!email)return s.status(400).json({error:'ফোন নম্বর অথবা Gmail — যেকোনো একটি দাও'});
+ if(email)return s.status(400).json({error:'Gmail দিয়ে একাউন্ট খুলতে “Google দিয়ে চালিয়ে যাও” বাটন ব্যবহার করো — শুধু Google এ থাকা আসল Gmail-ই চলবে'}); // টাইপ করা ইমেইল যাচাই করা যায় না → Gmail শুধু Google সাইন-ইন দিয়ে
+ if(!phone)return s.status(400).json({error:'ফোন নম্বর দাও (Gmail দিয়ে খুলতে নিচের Google বাটন ব্যবহার করো)'});
  if(phone&&!PH.test(phone))return s.status(400).json({error:'ফোন নম্বর ঠিক নয় (যেমন: 01712345678)'});
- if(email&&!EM.test(email))return s.status(400).json({error:'ইমেইল ঠিক নয় (যেমন: name@gmail.com)'});
- if(String(password).length<MINPW)return s.status(400).json({error:'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও'});
+  if(String(password).length<MINPW)return s.status(400).json({error:'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও'});
  const w=[],a=[];if(phone){w.push('phone=?');a.push(phone)}if(email){w.push('email=?');a.push(email)}
  const[dup]=await db.query('SELECT phone,email FROM users WHERE '+w.join(' OR '),a);
  if(dup.length)return s.status(400).json({error:phone&&dup.some(x=>x.phone===phone)?'এই ফোন নম্বর আগে থেকেই আছে — লগইন করো':'এই ইমেইল আগে থেকেই আছে — লগইন করো'});
