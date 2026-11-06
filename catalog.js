@@ -35,12 +35,20 @@ const sortChapters=(l,ord)=>[...l].sort((a,b)=>{const oa=a==='অন্যান
 const PLANET='venus|jupit[ae]r|neptune|uranus|saturn|mars|mercury|pluto|earth';
 const SET_TOK=new RegExp('^\\s*(?:(?:set|shift)\\b|(?:'+PLANET+')\\s*-?\\s*\\d*\\W*$)','i');
 const SET_SUF=new RegExp('[\\s,\\-]*(?:\\b(?:set|shift)[\\s-]*[\\w\\/]+|[\\s-](?:'+PLANET+')[\\s-]*\\d+)\\W*$','i');
+// ইউনিট (A / B / C / ক / খ ...) ও Set/Shift আলাদা প্রতিষ্ঠান না: "JUST (A)", "JUST (B)", "JUST C", "DU A Unit", "RU Unit-B", "CU (খ ইউনিট)" সবই এক প্রতিষ্ঠান (JUST / DU / RU / CU) — শুধু প্রতিষ্ঠানের নাম থাকে, সালে ক্লিক করলেই পরীক্ষা
+const UL='[A-Ha-hক-ঘ]',UNIT_SUF=[
+ new RegExp('\\s*[\\(\\[]\\s*(?:unit|ইউনিট)?[\\s:-]*'+UL+'(?:\\s*[-:]?\\s*(?:unit|ইউনিট))?\\s*[\\)\\]]\\s*$','i'),
+ new RegExp('[\\s,\\-]+(?:unit|ইউনিট)[\\s:-]*'+UL+'\\s*$','i'),
+ new RegExp('[\\s,\\-]+'+UL+'[\\s-]*(?:unit|ইউনিট)\\s*$','i'),
+ /[\s,\-]+[A-H]\s*$/
+];
+const stripUnit=s=>{let t=s;for(let n=0;n<3;n++){let c=false;for(const re of UNIT_SUF){const u=t.replace(re,'').replace(/[\s,\-]+$/,'').trim();if(u.length>=2&&u!==t){t=u;c=true}}if(!c)break}return t};
 const balance=s=>{const o=(s.match(/\(/g)||[]).length,c=(s.match(/\)/g)||[]).length;return o>c?s+')'.repeat(o-c):s};
 const ikey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g,'');
 function cleanSrc(list){const out=[];let last=null;
  for(const p of (list||[])){let i=String(p&&p.i||'').trim(),y=String(p&&p.y||'').trim();
   if(i&&SET_TOK.test(i)&&last){if(y&&!last.y)last.y=y;last.i=balance(last.i);continue}
-  if(i){const j=i.replace(SET_SUF,'').replace(/[\s,\-]+$/,'').trim();if(j)i=j}
+  if(i){const j=i.replace(SET_SUF,'').replace(/[\s,\-]+$/,'').trim();if(j)i=stripUnit(j)}
   last={i,y};out.push(last)}
  const seen=new Set();return out.filter(o=>{const k=ikey(o.i)+'|'+o.y;if(seen.has(k))return false;seen.add(k);return true})}
 module.exports={cleanSrc,CATS,csv,catStr,catWhere,visible,withCats,deriveCat,paperOf,baseOf,normSubject,sortSubjects,sortChapters,chapNo,dig};
