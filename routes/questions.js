@@ -11,6 +11,7 @@ const ansList=x=>{const l=String(x.answers||'').split(',').map(s=>s.trim()).filt
 const ansOf=b=>{const raw=Array.isArray(b.answers)&&b.answers.length?b.answers:((b.answer==null||b.answer==='')?[]:[b.answer]);return[...new Set(raw.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=4))].sort((a,b)=>a-b)};
 // ekta prosner onek (prothisthan, sal) jora -- sources column e JSON; purono row hole institution/year theke
 const parseSrc=x=>{try{const j=JSON.parse(x.sources);if(Array.isArray(j))return j.filter(p=>p&&(p.i||p.y)).map(p=>({i:String(p.i||''),y:String(p.y||'')}))}catch(e){}return(x.institution||x.year)?[{i:x.institution||'',y:x.year||''}]:[]};
+const JOB_RE='bcs|বিসিএস|job|চাকরি|ntrca|এনটিআরসিএ|bank|ব্যাংক|psc|পিএসসি|প্রাথমিক|primary|police|পুলিশ|railway|রেলওয়ে';
 const parseSrcC=x=>cleanSrc(parseSrc(x));
 const tagOf=src=>src.map(p=>[p.i,p.y].filter(Boolean).join(' ')).join(', ');
 const map=x=>{const src=parseSrcC(x),cats=csv(x.category);return{id:x.id,subject:x.subject,chapter:x.chapter,tag:tagOf(src)||x.tag||'',sources:src,institution:[...new Set(src.map(p=>p.i).filter(Boolean))].join(','),year:[...new Set(src.map(p=>p.y).filter(Boolean))].join(','),category:cats.join(','),categories:cats,q:x.question,options:[x.option_a,x.option_b,x.option_c,x.option_d].concat(x.option_e?[x.option_e]:[]),answer:x.answer,answers:ansList(x),exp:x.explanation,image:x.image_url,bank:x.bank==='qbank'?'qbank':'prep'}};
@@ -52,7 +53,8 @@ async function mergeInto(row,p){const have=parseSrc(row),seen=new Set(have.map(x
  const oc=csv(row.category),nc=p.cat?p.cat.split(','):[],cat=(!oc.length||!nc.length)?'':[...new Set([...oc,...nc])].join(',');
  await db.query('UPDATE questions SET sources=?,tag=?,institution=?,year=?,category=? WHERE id=?',[JSON.stringify(all),tagOf(all),[...new Set(all.map(x=>x.i).filter(Boolean))].join(','),[...new Set(all.map(x=>x.y).filter(Boolean))].join(','),cat,row.id]);return{id:row.id,tag:tagOf(all),category:cat,added:all.length-have.length}}
 r.get('/',async(q,s)=>{try{const w=[],a=[];if(q.query.subject){w.push('subject=?');a.push(q.query.subject)}
- if(q.query.category&&CATS.includes(q.query.category)){w.push("(category='' OR FIND_IN_SET(?,category))");a.push(q.query.category)} // student: nijer category + 'sobar jonno'
+ // student: শুধু নিজের category এর প্রশ্ন. category ফাঁকা (সবার জন্য) প্রশ্ন: BCS/চাকরি সংক্রান্ত উৎস হলে শুধু bcs শিক্ষার্থী পায়, নইলে bcs ছাড়া সবাই পায়
+ if(q.query.category&&CATS.includes(q.query.category)){const c=q.query.category;w.push("(FIND_IN_SET(?,category) OR (category='' AND CONCAT_WS(' ',institution,sources,tag) "+(c==='bcs'?'':'NOT ')+"REGEXP ?))");a.push(c,JOB_RE)}
  const PS=2000,pg=q.query.page===undefined?-1:Math.max(0,parseInt(q.query.page)||0);
  // ?page=0,1,2… দিলে ২০০০টি করে (Vercel এর ৪.৫MB response সীমার জন্য); না দিলে সর্বোচ্চ ৪০০০টি (পুরোনো ক্লায়েন্ট). X-Total = আসল মোট সংখ্যা
  const out=await cache.get('q|'+JSON.stringify([w.length?a:'',pg]),30,async()=>{const wh=w.length?' WHERE '+w.join(' AND '):'',[[c]]=await db.query('SELECT COUNT(*) n FROM questions'+wh,a),[rows]=await db.query('SELECT * FROM questions'+wh+' ORDER BY id DESC'+(pg<0?' LIMIT 4000':' LIMIT '+PS+' OFFSET '+(pg*PS)),a);return{n:c.n,list:rows.map(map)}});s.set('X-Total',String(out.n));s.json(out.list)}catch(e){s.status(500).json({error:fail(e)})}});
