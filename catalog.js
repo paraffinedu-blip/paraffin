@@ -43,11 +43,14 @@ const UL='[A-Ha-hক-ঘ]',UNIT_SUF=[
  /[\s,\-–—]+[A-H]\s*\.?\s*$/
 ];
 const stripUnit=s=>{let t=s;for(let n=0;n<3;n++){let c=false;for(const re of UNIT_SUF){const u=t.replace(re,'').replace(/[\s,\-–—]+$/,'').trim();if(u.length>=2&&u!==t){t=u;c=true}}if(!c)break}return t};
+// শুধু ইউনিট-অক্ষর (\"(A)\", \"B\", \"Unit-C\", \"(খ ইউনিট)\") নিজে কোনো প্রতিষ্ঠান না — আগের প্রতিষ্ঠানের ভেতরেই ঢুকে যায়
+const UNIT_TOK=new RegExp('^\\s*[\\(\\[]?\\s*(?:(?:unit|ইউনিট)[\\s:\\-–—]*)?'+UL+'(?:[\\s\\-–—]*(?:unit|ইউনিট))?\\s*[\\)\\]]?\\s*\\.?\\s*$','i');
 const balance=s=>{const o=(s.match(/\(/g)||[]).length,c=(s.match(/\)/g)||[]).length;return o>c?s+')'.repeat(o-c):s};
 const ikey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g,'');
 function cleanSrc(list){const out=[];let last=null;
  for(const p of (list||[])){let i=String(p&&p.i||'').trim(),y=String(p&&p.y||'').trim();
   if(i&&SET_TOK.test(i)&&last){if(y&&!last.y)last.y=y;last.i=balance(last.i);continue}
+  if(i&&UNIT_TOK.test(i)){if(last){if(y&&!last.y)last.y=y;else if(y&&y!==last.y){last={i:last.i,y};out.push(last)}last.i=balance(last.i);continue}if(!y)continue;i=''}
   if(i){const j=i.replace(SET_SUF,'').replace(/[\s,\-]+$/,'').trim();if(j)i=stripUnit(j)}
   last={i,y};out.push(last)}
  const seen=new Set();return out.filter(o=>{const k=ikey(o.i)+'|'+o.y;if(seen.has(k))return false;seen.add(k);return true})}
