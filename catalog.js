@@ -45,13 +45,21 @@ const UL='[A-Ha-hক-ঘ]',UNIT_SUF=[
 const stripUnit=s=>{let t=s;for(let n=0;n<3;n++){let c=false;for(const re of UNIT_SUF){const u=t.replace(re,'').replace(/[\s,\-–—]+$/,'').trim();if(u.length>=2&&u!==t){t=u;c=true}}if(!c)break}return t};
 // শুধু ইউনিট-অক্ষর (\"(A)\", \"B\", \"Unit-C\", \"(খ ইউনিট)\") নিজে কোনো প্রতিষ্ঠান না — আগের প্রতিষ্ঠানের ভেতরেই ঢুকে যায়
 const UNIT_TOK=new RegExp('^\\s*[\\(\\[]?\\s*(?:(?:unit|ইউনিট)[\\s:\\-–—]*)?'+UL+'(?:[\\s\\-–—]*(?:unit|ইউনিট))?\\s*[\\)\\]]?\\s*\\.?\\s*$','i');
+const UNI=['MAT','DAT','DU','JU','RU','CU','KU','IU','JnU','BU','CoU','SUST','JUST','BSMRSTU','BRUR','JKKNIU','MBSTU','HSTU','GST','NSTU','PSTU','PUST','BAU','BRU','NU','BUET','BUTEX','CUET','DUET','KUET','RUET','AFMC','BSMMU'];
+const UNI_RE=new RegExp('^[\\[\\(\\s]*('+UNI.join('|')+')(?![A-Za-z])','i'),UNI_MAP=Object.fromEntries(UNI.map(u=>[u.toLowerCase(),u])),BN_UNI={'রাবি':'RU','ঢাবি':'DU','জাবি':'JU','চবি':'CU','ইবি':'IU','জবি':'JnU','কুবি':'CoU','গুচ্ছ':'GST'};
+const uniOf=s=>{s=String(s||'');let m=s.match(UNI_RE);if(m)return UNI_MAP[m[1].toLowerCase()];m=s.replace(/^[\[\(\s]+/,'').match(/^(রাবি|ঢাবি|জাবি|চবি|ইবি|জবি|কুবি|গুচ্ছ)/);return m?BN_UNI[m[1]]:''};
+// কমা দিয়ে ভাঙা টুকরো ("(A)", "Even):", "ঢাকা]", "]") নিজে প্রতিষ্ঠান না — আগের প্রতিষ্ঠানের ভেতরে ঢোকে
+const FRAG=s=>/^\s*[\(\)\]\W_]*$/.test(s)||/^\s*\(/.test(s)||((s.match(/\)/g)||[]).length>(s.match(/\(/g)||[]).length)||((s.match(/\]/g)||[]).length>(s.match(/\[/g)||[]).length);
 const balance=s=>{const o=(s.match(/\(/g)||[]).length,c=(s.match(/\)/g)||[]).length;return o>c?s+')'.repeat(o-c):s};
 const ikey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g,'');
 function cleanSrc(list){const out=[];let last=null;
  for(const p of (list||[])){let i=String(p&&p.i||'').trim(),y=String(p&&p.y||'').trim();
   if(i&&SET_TOK.test(i)&&last){if(y&&!last.y)last.y=y;last.i=balance(last.i);continue}
   if(i&&UNIT_TOK.test(i)){if(last){if(y&&!last.y)last.y=y;else if(y&&y!==last.y){last={i:last.i,y};out.push(last)}last.i=balance(last.i);continue}if(!y)continue;i=''}
-  if(i){const j=i.replace(SET_SUF,'').replace(/[\s,\-]+$/,'').trim();if(j)i=stripUnit(j)}
+  // বিশ্ববিদ্যালয়/ভর্তি পরীক্ষা (DU, RU, CU, JU ... MAT, DAT): ইউনিট/বিভাগ/সেট/শিফট যা-ই থাকুক সব একটাই প্রতিষ্ঠান — "CU (A2)", "CU (B2-B8)", "RU History", "RU. Moderna", "[রাবি বি ইউনিট" সবই → RU/CU ইত্যাদি
+  if(i){i=i.replace(/^[\[\s]+/,'');const u=uniOf(i);if(u)i=u;
+   else if(i&&FRAG(i)){if(last){if(y&&!last.y)last.y=y;else if(y&&y!==last.y){last={i:last.i,y};out.push(last)}continue}if(!y)continue;i=''}}
+  if(i&&!uniOf(i)){const j=i.replace(SET_SUF,'').replace(/[\s,\-]+$/,'').trim();if(j)i=stripUnit(j)}
   last={i,y};out.push(last)}
  const seen=new Set();return out.filter(o=>{const k=ikey(o.i)+'|'+o.y;if(seen.has(k))return false;seen.add(k);return true})}
 module.exports={cleanSrc,CATS,csv,catStr,catWhere,visible,withCats,deriveCat,paperOf,baseOf,normSubject,sortSubjects,sortChapters,chapNo,dig};
