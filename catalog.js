@@ -37,12 +37,12 @@ const SET_TOK=new RegExp('^\\s*(?:(?:set|shift)\\b|(?:'+PLANET+')\\s*-?\\s*\\d*\
 const SET_SUF=new RegExp('[\\s,\\-]*(?:\\b(?:set|shift)[\\s-]*[\\w\\/]+|[\\s-](?:'+PLANET+')[\\s-]*\\d+)\\W*$','i');
 // ইউনিট (A / B / C / ক / খ ...) ও Set/Shift আলাদা প্রতিষ্ঠান না: "JUST (A)", "JUST (B)", "JUST C", "DU A Unit", "RU Unit-B", "CU (খ ইউনিট)" সবই এক প্রতিষ্ঠান (JUST / DU / RU / CU) — শুধু প্রতিষ্ঠানের নাম থাকে, সালে ক্লিক করলেই পরীক্ষা
 const UL='[A-Ha-hক-ঘ]',UNIT_SUF=[
- new RegExp('\\s*[\\(\\[]\\s*(?:unit|ইউনিট)?[\\s:-]*'+UL+'(?:\\s*[-:]?\\s*(?:unit|ইউনিট))?\\s*[\\)\\]]\\s*$','i'),
- new RegExp('[\\s,\\-]+(?:unit|ইউনিট)[\\s:-]*'+UL+'\\s*$','i'),
- new RegExp('[\\s,\\-]+'+UL+'[\\s-]*(?:unit|ইউনিট)\\s*$','i'),
- /[\s,\-]+[A-H]\s*$/
+ new RegExp('\\s*[\\(\\[]\\s*(?:unit|ইউনিট)?[\\s:\\-–—]*'+UL+'(?:\\s*[-:]?\\s*(?:unit|ইউনিট))?\\s*[\\)\\]]\\s*\\.?\\s*$','i'),
+ new RegExp('[\\s,\\-–—]+(?:unit|ইউনিট)[\\s:\\-–—]*'+UL+'\\s*\\.?\\s*$','i'),
+ new RegExp('[\\s,\\-–—]+'+UL+'[\\s\\-–—]*(?:unit|ইউনিট)\\s*\\.?\\s*$','i'),
+ /[\s,\-–—]+[A-H]\s*\.?\s*$/
 ];
-const stripUnit=s=>{let t=s;for(let n=0;n<3;n++){let c=false;for(const re of UNIT_SUF){const u=t.replace(re,'').replace(/[\s,\-]+$/,'').trim();if(u.length>=2&&u!==t){t=u;c=true}}if(!c)break}return t};
+const stripUnit=s=>{let t=s;for(let n=0;n<3;n++){let c=false;for(const re of UNIT_SUF){const u=t.replace(re,'').replace(/[\s,\-–—]+$/,'').trim();if(u.length>=2&&u!==t){t=u;c=true}}if(!c)break}return t};
 const balance=s=>{const o=(s.match(/\(/g)||[]).length,c=(s.match(/\)/g)||[]).length;return o>c?s+')'.repeat(o-c):s};
 const ikey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g,'');
 function cleanSrc(list){const out=[];let last=null;
