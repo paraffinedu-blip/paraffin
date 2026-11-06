@@ -175,7 +175,8 @@ async function allQs(){if(window._all)return window._all;let d=null;window._qfai
 const noQs=()=>`<div class="box" style="margin:24px 16px;padding:30px 20px;text-align:center"><div style="font-size:42px">${window._qfail?'📡':'📭'}</div><b style="display:block;margin:10px 0 6px;font-size:17px">${window._qfail?'প্রশ্ন লোড হয়নি':(S.screen==='qbank'?'প্রশ্নব্যাংক এখন খালি':'এখনো প্রশ্ন যোগ হয়নি')}</b><div class="dim sm" style="line-height:1.6">${window._qfail?'ইন্টারনেট/সার্ভারে সমস্যা — একটু পরে আবার চেষ্টা করো।':(S.screen==='qbank'?'নতুন প্রশ্ন আপলোড হলে প্রতিষ্ঠান ও পরীক্ষা অনুযায়ী এখানে চলে আসবে।':'তোমার ক্যাটাগরির প্রশ্ন শীঘ্রই যোগ করা হবে।')}</div>${window._qfail?'<button class="pill on" style="margin-top:14px;padding:12px 22px" onclick="window._all=null;render()">আবার চেষ্টা করো</button>':''}</div>`;
 // ---- Question Bank / Preparation: একই প্রশ্ন-তালিকা, আলাদা 'bank' (qbank | prep). Quiz/Exam/Paradox আগের মতো সব প্রশ্ন থেকেই চলে ----
 const bankOf=()=>S.bank==='prep'?'prep':'qbank',homeScr=()=>bankOf()==='prep'?'prep':'qbank';
-async function qPool(){const b=bankOf();return(await allQs()).filter(q=>(q.bank||'prep')===b)}
+// Preparation ও Question Bank — দুই জায়গাতেই সব প্রশ্ন (আগের + নতুন আপলোড) দেখায়; bank কলামে যা-ই থাকুক
+async function qPool(){return allQs()}
 // ---- Question Bank ----
 // ---- Question Bank: প্রতিষ্ঠান → পরীক্ষা (ট্যাগ) → পড়ার মাধ্যম → প্রশ্ন. আপলোড হওয়া প্রশ্ন প্রতিষ্ঠান ও ট্যাগ (প্রতিষ্ঠান+সাল) অনুযায়ী নিজে থেকেই সাজে ----
 const QBO='অন্যান্য',QPS=25,bnn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
@@ -243,7 +244,7 @@ async function qFlag(id){const t=prompt('প্রশ্নে কী সমস�
 const _ans=ans;ans=function(b,i,j){markRead(window._qs[i].id);_ans(b,i,j)};
 // ---- Quiz / Exam engine ----
 let QE=null,TM=null;
-function quizSub(s,b){b=b||homeScr();startQE({list:shuf(window._all.filter(q=>q.subject===s&&(b==='quiz'||(q.bank||'prep')===bankOf()))).slice(0,10),title:s,back:b})}
+function quizSub(s,b){b=b||homeScr();startQE({list:shuf(window._all.filter(q=>q.subject===s)).slice(0,10),title:s,back:b})}
 function startQE(o){clearInterval(TM);try{track('exam_start',{r:o.exid||null,l:o.title,m:{n:(o.list||[]).length}})}catch(e){}QE={neg:0,secs:0,...o,i:0,r:0,w:0,pick:null,done:false,left:o.secs||0};if(!QE.list.length)return alert('প্রশ্ন নেই');
  if(QE.secs)TM=setInterval(()=>{if(!QE||QE.done)return clearInterval(TM);QE.left--;if(QE.left<=0)finishQE();else{const e=$('#tm');if(e)e.textContent=fmt(QE.left)}},1000);S.screen='play';render()}
 function finishQE(){clearInterval(TM);if(QE.done)return;QE.done=true;perf(QE.r,QE.w,QE.secs>0);render()}
