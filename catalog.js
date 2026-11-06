@@ -28,4 +28,19 @@ const sortSubjects=l=>[...l].sort((a,b)=>rankOf(a)-rankOf(b)||cmp(baseOf(a),base
 const chapNo=c=>{const m=dig(c).match(/^\s*(?:অধ্যায়|chapter|ch\.?|unit|পাঠ)?\s*[:\-–.]?\s*(\d{1,2})(?!\d)/i);return m?+m[1]:null};
 // ord = {অধ্যায়ের নাম: বইয়ের অধ্যায় নম্বর} (AI আপলোডের সময় জমা হয়); না থাকলে নামের শুরুর নম্বর
 const sortChapters=(l,ord)=>[...l].sort((a,b)=>{const oa=a==='অন্যান্য'?1:0,ob=b==='অন্যান্য'?1:0;if(oa!==ob)return oa-ob;const gn=c=>ord&&Number.isFinite(+ord[c])&&+ord[c]>0?+ord[c]:chapNo(c),na=gn(a),nb=gn(b);if(na!==null&&nb!==null&&na!==nb)return na-nb;if((na===null)!==(nb===null))return na===null?1:-1;return cmp(a,b)});
-module.exports={CATS,csv,catStr,catWhere,visible,withCats,deriveCat,paperOf,baseOf,normSubject,sortSubjects,sortChapters,chapNo,dig};
+
+// ---- প্রশ্নের উৎস পরিষ্কার: "JU (A), Set-B. 2020-21" কমা দিয়ে ভাঙলে "Set-B." আলাদা প্রতিষ্ঠান হয়ে যেত। ----
+// এখন Set / Shift (আর RU এর Venus-1 জাতীয় সেট-নাম) আলাদা প্রতিষ্ঠান না — আগের প্রতিষ্ঠানের (JU / CU / RU ...) ভেতরেই ঢুকে যায়, সাল সহ।
+// সেট/শিফট আপাতত কোথাও দেখানো হয় না। DB তে raw তথ্য যেমন ছিল তেমনই থাকে (পরে দেখাতে চাইলে হারাবে না) — শুধু API এর আউটপুট পরিষ্কার হয়।
+const PLANET='venus|jupit[ae]r|neptune|uranus|saturn|mars|mercury|pluto|earth';
+const SET_TOK=new RegExp('^\\s*(?:(?:set|shift)\\b|(?:'+PLANET+')\\s*-?\\s*\\d*\\W*$)','i');
+const SET_SUF=new RegExp('[\\s,\\-]*(?:\\b(?:set|shift)[\\s-]*[\\w\\/]+|[\\s-](?:'+PLANET+')[\\s-]*\\d+)\\W*$','i');
+const balance=s=>{const o=(s.match(/\(/g)||[]).length,c=(s.match(/\)/g)||[]).length;return o>c?s+')'.repeat(o-c):s};
+const ikey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g,'');
+function cleanSrc(list){const out=[];let last=null;
+ for(const p of (list||[])){let i=String(p&&p.i||'').trim(),y=String(p&&p.y||'').trim();
+  if(i&&SET_TOK.test(i)&&last){if(y&&!last.y)last.y=y;last.i=balance(last.i);continue}
+  if(i){const j=i.replace(SET_SUF,'').replace(/[\s,\-]+$/,'').trim();if(j)i=j}
+  last={i,y};out.push(last)}
+ const seen=new Set();return out.filter(o=>{const k=ikey(o.i)+'|'+o.y;if(seen.has(k))return false;seen.add(k);return true})}
+module.exports={cleanSrc,CATS,csv,catStr,catWhere,visible,withCats,deriveCat,paperOf,baseOf,normSubject,sortSubjects,sortChapters,chapNo,dig};
