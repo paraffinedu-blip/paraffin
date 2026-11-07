@@ -1,7 +1,8 @@
-const r=require('express').Router(),db=require('../db'),{auth,admin,staff}=require('../middleware'),{fail}=require('../util'),cache=require('../cache'),{limit}=require('../ratelimit');
+const r=require('express').Router(),db=require('../db'),{auth,admin,staff,optional}=require('../middleware'),{fail}=require('../util'),cache=require('../cache'),{limit}=require('../ratelimit');
 const ENG=/^[A-Za-z0-9\u0980-\u09FF][A-Za-z0-9\u0980-\u09FF\u200c\u200d .&'()\/-]{0,59}$/, BNDIG=s=>String(s==null?'':s).replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)),YR=/^(19|20)\d{2}(-\d{2})?$/;
 const {cleanSrc}=require('../catalog');
 const CATS=['class6','class7','class8','ssc_science','ssc_arts','ssc_commerce','hsc_science','hsc_arts','hsc_commerce','adm_medical','adm_varsity','adm_varsity_arts','adm_varsity_commerce','adm_engineering','adm_nursing','bcs'];
+const GUEST_FREE=3; // login chara protita subject+chapter e koyta prosno khola thakbe (baki locked)
 const nk=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim(),ik=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g,'');
 // duplicate check er jonno prosner lekha normalize kori (extra space / ? / । / case ignore)
 const qk=s=>String(s||'').toLowerCase().replace(/[\s\u200b\u200c\u200d]+/g,' ').replace(/[?？।.,;:!"'“”‘’()\[\]]/g,'').trim();
@@ -52,12 +53,17 @@ const insQ=async(args,p)=>{let r;try{[r]=await db.query(INS,[...args,p.inst,p.ye
 async function mergeInto(row,p){const have=parseSrc(row),seen=new Set(have.map(x=>ik(x.i)+'|'+x.y)),all=[...have];for(const x of p.src)if(!seen.has(ik(x.i)+'|'+x.y)){seen.add(ik(x.i)+'|'+x.y);all.push(x)}
  const oc=csv(row.category),nc=p.cat?p.cat.split(','):[],cat=(!oc.length||!nc.length)?'':[...new Set([...oc,...nc])].join(',');
  await db.query('UPDATE questions SET sources=?,tag=?,institution=?,year=?,category=? WHERE id=?',[JSON.stringify(all),tagOf(all),[...new Set(all.map(x=>x.i).filter(Boolean))].join(','),[...new Set(all.map(x=>x.y).filter(Boolean))].join(','),cat,row.id]);return{id:row.id,tag:tagOf(all),category:cat,added:all.length-have.length}}
-r.get('/',async(q,s)=>{try{const w=[],a=[];if(q.query.subject){w.push('subject=?');a.push(q.query.subject)}
+r.get('/',optional,async(q,s)=>{try{const w=[],a=[];if(q.query.subject){w.push('subject=?');a.push(q.query.subject)}
  // student: শুধু নিজের category এর প্রশ্ন. category ফাঁকা (সবার জন্য) প্রশ্ন: BCS/চাকরি সংক্রান্ত উৎস হলে শুধু bcs শিক্ষার্থী পায়, নইলে bcs ছাড়া সবাই পায়
  if(q.query.category&&CATS.includes(q.query.category)){const c=q.query.category;w.push("(FIND_IN_SET(?,category) OR (category='' AND CONCAT_WS(' ',institution,sources,tag) "+(c==='bcs'?'':'NOT ')+"REGEXP ?))");a.push(c,JOB_RE)}
  const PS=2000,pg=q.query.page===undefined?-1:Math.max(0,parseInt(q.query.page)||0);
  // ?page=0,1,2… দিলে ২০০০টি করে (Vercel এর ৪.৫MB response সীমার জন্য); না দিলে সর্বোচ্চ ৪০০০টি (পুরোনো ক্লায়েন্ট). X-Total = আসল মোট সংখ্যা
- const out=await cache.get('q|'+JSON.stringify([w.length?a:'',pg]),30,async()=>{const wh=w.length?' WHERE '+w.join(' AND '):'',[[c]]=await db.query('SELECT COUNT(*) n FROM questions'+wh,a),[rows]=await db.query('SELECT * FROM questions'+wh+' ORDER BY id DESC'+(pg<0?' LIMIT 4000':' LIMIT '+PS+' OFFSET '+(pg*PS)),a);return{n:c.n,list:rows.map(map)}});s.set('X-Total',String(out.n));s.json(out.list)}catch(e){s.status(500).json({error:fail(e)})}});
+ const out=await cache.get('q|'+JSON.stringify([w.length?a:'',pg]),30,async()=>{const wh=w.length?' WHERE '+w.join(' AND '):'',[[c]]=await db.query('SELECT COUNT(*) n FROM questions'+wh,a),[rows]=await db.query('SELECT * FROM questions'+wh+' ORDER BY id DESC'+(pg<0?' LIMIT 4000':' LIMIT '+PS+' OFFSET '+(pg*PS)),a);return{n:c.n,list:rows.map(map)}});s.set('X-Total',String(out.n));
+  // login chara user: shob prosner structure/count (subject, chapter, source) dekhte pabe, kintu prosno-text/option/uttor shudhu protite chapter e GUEST_FREE ta; baki locked. Shob prosno ekshathe pete sign up lagbe.
+  s.set('Cache-Control','private, no-store');s.vary('Authorization');
+  if(q.user){return s.json(out.list)}
+  const seen={};s.set('X-Guest','1');
+  s.json(out.list.slice().reverse().map(x=>{const k=(x.subject||'')+'|'+(x.chapter||'');seen[k]=(seen[k]||0)+1;if(seen[k]<=GUEST_FREE)return x;return{id:x.id,subject:x.subject,chapter:x.chapter,tag:x.tag,sources:x.sources,institution:x.institution,year:x.year,category:x.category,categories:x.categories,bank:x.bank,q:'',options:[],answer:-1,answers:[-1],exp:'',image:null,locked:true}}).reverse())}catch(e){s.status(500).json({error:fail(e)})}});
 r.get('/meta',async(q,s)=>{try{const rows=await cache.get('qmeta',30,async()=>(await db.query('SELECT subject,chapter,institution,year,sources FROM questions'))[0]),u=k=>[...new Set(rows.flatMap(x=>k==='institution'||k==='year'?parseSrcC(x).map(p=>k==='institution'?p.i:p.y):[x[k]]).filter(Boolean))].sort(),ch={};rows.forEach(x=>{if(x.chapter)(ch[x.subject]=ch[x.subject]||new Set()).add(x.chapter)});
 const{sortSubjects,sortChapters}=require('../catalog'),co=await cache.get('chord',30,async()=>{try{const[[o]]=await db.query("SELECT v FROM settings WHERE k='chapter_order'");return JSON.parse((o&&o.v)||'{}')||{}}catch(e){return{}}});s.json({subjects:sortSubjects(u('subject')),institutions:(()=>{const c={};rows.forEach(x=>parseSrc(x).forEach(p=>{if(p.i)c[p.i]=(c[p.i]||0)+1}));return Object.keys(c).sort((x,y)=>c[y]-c[x]||x.localeCompare(y))})(),years:u('year').reverse(),chapters:Object.fromEntries(sortSubjects(Object.keys(ch)).map(k=>[k,sortChapters([...ch[k]],co[k])]))});}catch(e){s.status(500).json({error:fail(e)})}});
 // PDF/ছবি থেকে প্রশ্ন বের করা (AI) — নতুন, শুধু admin

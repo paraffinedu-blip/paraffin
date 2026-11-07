@@ -39,7 +39,7 @@ use('/api',()=>require('./routes/content'),'routes/content');
   const SITE = 'https://paraffin.tech';
   const pages = ['/', '/privacy', '/terms']; // অ্যাপটা লগইন-ভিত্তিক SPA (hash route), তাই Google এর জন্য আলাদা public page শুধু '/'। নতুন public page হলে এখানে যোগ করুন
 
-  app.get('/sitemap.xml', (req, res) => {
+  app.get('/sitemap-pages.xml', (req, res) => {
     const urls = pages
       .map(p => `  <url><loc>${SITE}${p}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod><changefreq>daily</changefreq><priority>${p === '/' ? '1.0' : '0.3'}</priority></url>`)
       .join('\n');
@@ -50,6 +50,7 @@ use('/api',()=>require('./routes/content'),'routes/content');
     );
   });
 
+  { const Q = require('./qpage'); app.get('/sitemap.xml', Q.index); app.get('/sitemap-q-:n.xml', Q.sitemap); app.get('/q/:id', Q.page); }
   app.get('/robots.txt', (req, res) => {
     res.set('Cache-Control', 'public, max-age=3600');
     res.type('text/plain').send(
