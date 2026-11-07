@@ -235,34 +235,73 @@ button,a,.opt,.tile,.cls,.tabb,.pill{touch-action:manipulation}
 @keyframes rqf{from{opacity:0}to{opacity:1}}@keyframes rqs{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.rq,.rq-sheet{animation:none}}
 
-/* ---- Colour + hover polish (Preparation cards, buttons, Random Quiz sheet) ---- */
-.sj{--c:#16a34a;--cd:#166534;--cl:#4ade80}
-.sj.c1{--c:#2563eb;--cd:#1e40af;--cl:#60a5fa}.sj.c2{--c:#7c3aed;--cd:#5b21b6;--cl:#a78bfa}
-.sj.c3{--c:#ea580c;--cd:#9a3412;--cl:#fb923c}.sj.c4{--c:#0d9488;--cd:#115e59;--cl:#2dd4bf}.sj.c5{--c:#e11d48;--cd:#9f1239;--cl:#fb7185}
-.sj{background:linear-gradient(180deg,var(--card) 0%,color-mix(in srgb,var(--card) 92%,var(--c)) 100%);border-color:color-mix(in srgb,var(--c) 18%,var(--border));border-bottom-color:color-mix(in srgb,var(--c) 35%,var(--border))}
-.sj::before{background:linear-gradient(180deg,var(--cl),var(--c));box-shadow:0 0 10px -2px var(--c)}
-.sj-n{background:linear-gradient(145deg,var(--cl),var(--c) 60%,var(--cd));box-shadow:0 3px 0 var(--cd),0 6px 10px -3px color-mix(in srgb,var(--c) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.4)}
-.sj-b svg{filter:drop-shadow(0 3px 3px color-mix(in srgb,var(--c) 35%,transparent))}.sj-b svg circle:nth-of-type(2){stroke:var(--c)}
-.sj-p{color:var(--text)}.sj-m{color:var(--dim)}
+/* ---- Refined palette + animated border (Preparation cards) ---- */
+@property --a{syntax:"<angle>";initial-value:0deg;inherits:false}
+.sj{--c:#2f9e6e;--cl:color-mix(in srgb,var(--c) 70%,#fff);--cd:color-mix(in srgb,var(--c) 78%,#000)}
+.sj.c1{--c:#4a78d4}.sj.c2{--c:#7466d9}.sj.c3{--c:#e0803a}.sj.c4{--c:#1f9a99}.sj.c5{--c:#d9546b}
+.sj{border:1px solid var(--border);border-bottom-width:3px;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 96%,var(--c)));box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 0 var(--border),0 10px 20px -14px rgba(16,24,40,.28)}
+.sj::before{content:none}
+.sj::after{content:"";position:absolute;inset:-1px;padding:1.5px;border-radius:inherit;pointer-events:none;
+ background:conic-gradient(from var(--a),transparent 0 62%,color-mix(in srgb,var(--c) 75%,transparent) 84%,var(--cl) 94%,transparent 100%),linear-gradient(color-mix(in srgb,var(--c) 14%,transparent),color-mix(in srgb,var(--c) 14%,transparent));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;
+ animation:sjspin 7s linear infinite}
+.sj.c1::after{animation-delay:-1.2s}.sj.c2::after{animation-delay:-2.4s}.sj.c3::after{animation-delay:-3.6s}.sj.c4::after{animation-delay:-4.8s}.sj.c5::after{animation-delay:-6s}
+@keyframes sjspin{to{--a:360deg}}
+.sj-n{background:linear-gradient(145deg,var(--cl),var(--c));box-shadow:0 2px 0 var(--cd),0 5px 8px -3px color-mix(in srgb,var(--c) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+.sj-b svg{filter:drop-shadow(0 2px 3px color-mix(in srgb,var(--c) 22%,transparent))}.sj-b svg circle:nth-of-type(2){stroke:var(--c)}
+.sj-bm{color:#d14343;background:rgba(209,67,67,.07)}
 .sj-btn{transition:transform .15s ease,box-shadow .15s ease,background .15s ease,color .15s ease,border-color .15s ease}
-.sj-btn.b1{color:#fff;border-color:var(--cd);background:linear-gradient(180deg,var(--cl),var(--c));box-shadow:0 3px 0 var(--cd),0 8px 12px -6px color-mix(in srgb,var(--c) 65%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
-.sj-btn.b2{--k:#f59e0b;--kd:#b45309;color:var(--kd);border-color:color-mix(in srgb,var(--k) 40%,var(--border));background:linear-gradient(180deg,color-mix(in srgb,var(--k) 10%,var(--card)),color-mix(in srgb,var(--k) 20%,var(--card)));box-shadow:0 3px 0 color-mix(in srgb,var(--k) 45%,var(--border)),0 6px 10px -6px rgba(180,83,9,.35)}
-.sj-btn.b3{--k:#6366f1;--kd:#4338ca;color:var(--kd);border-color:color-mix(in srgb,var(--k) 40%,var(--border));background:linear-gradient(180deg,color-mix(in srgb,var(--k) 9%,var(--card)),color-mix(in srgb,var(--k) 19%,var(--card)));box-shadow:0 3px 0 color-mix(in srgb,var(--k) 45%,var(--border)),0 6px 10px -6px rgba(67,56,202,.35)}
-[data-theme=dark] .sj-btn.b2{color:#fbbf24}[data-theme=dark] .sj-btn.b3{color:#a5b4fc}
+.sj-btn.b1{color:#fff;border-color:var(--cd);background:linear-gradient(180deg,var(--cl),var(--c));box-shadow:0 2px 0 var(--cd),0 6px 10px -6px color-mix(in srgb,var(--c) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
+.sj-btn.b2,.sj-btn.b3{color:var(--text);border-color:var(--border);background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 94%,var(--c)));box-shadow:0 2px 0 var(--border),0 5px 8px -6px rgba(16,24,40,.25)}
 .sj-btn:focus-visible,.rq-c:focus-visible,.rq-go:focus-visible{outline:2px solid var(--c,var(--accent));outline-offset:2px}
 @media(hover:hover){
-.sj:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--c) 45%,var(--border));box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 0 color-mix(in srgb,var(--c) 25%,var(--border)),0 22px 32px -16px color-mix(in srgb,var(--c) 50%,transparent),0 6px 12px -6px rgba(16,24,40,.15)}
-.sj:hover .sj-n{transform:scale(1.08) rotate(-4deg)}.sj-n{transition:transform .2s ease}
-.sj-btn:hover{transform:translateY(-2px);filter:brightness(1.04)}
-.sj-btn.b1:hover{box-shadow:0 5px 0 var(--cd),0 12px 16px -6px color-mix(in srgb,var(--c) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.4)}
-.sj-btn.b2:hover{color:#fff;border-color:#b45309;background:linear-gradient(180deg,#fbbf24,#f59e0b);box-shadow:0 5px 0 #b45309,0 12px 16px -6px rgba(245,158,11,.6)}
-.sj-btn.b3:hover{color:#fff;border-color:#4338ca;background:linear-gradient(180deg,#818cf8,#6366f1);box-shadow:0 5px 0 #4338ca,0 12px 16px -6px rgba(99,102,241,.6)}
-.sj-btn:active{transform:translateY(3px);box-shadow:0 0 0 transparent;filter:none}
-.rq-in:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--border))}
-.rq-r:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--border));background:var(--accentDim);transform:translateY(-1px)}.rq-r{transition:transform .12s,background .15s,border-color .15s}
-.rq-c:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 6px 0 var(--border),0 12px 16px -8px rgba(16,24,40,.35)}
-.rq-go:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 6px 0 #166534,0 14px 20px -8px rgba(22,163,74,.7),inset 0 1px 0 rgba(255,255,255,.4)}
-.rq-c:active,.rq-go:active{transform:translateY(4px);box-shadow:0 0 0 transparent;filter:none}
+.sj:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 0 var(--border),0 18px 28px -16px color-mix(in srgb,var(--c) 38%,transparent),0 4px 10px -6px rgba(16,24,40,.12)}
+.sj:hover::after{animation-duration:3s;background:conic-gradient(from var(--a),transparent 0 50%,color-mix(in srgb,var(--c) 85%,transparent) 80%,var(--cl) 94%,transparent 100%),linear-gradient(color-mix(in srgb,var(--c) 28%,transparent),color-mix(in srgb,var(--c) 28%,transparent))}
+.sj:hover .sj-n{transform:scale(1.06)}.sj-n{transition:transform .2s ease}
+.sj-btn:hover{transform:translateY(-1px)}
+.sj-btn.b1:hover{filter:brightness(1.05);box-shadow:0 3px 0 var(--cd),0 10px 14px -6px color-mix(in srgb,var(--c) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+.sj-btn.b2:hover,.sj-btn.b3:hover{color:var(--c);border-color:color-mix(in srgb,var(--c) 45%,var(--border));background:linear-gradient(180deg,color-mix(in srgb,var(--card) 92%,var(--c)),color-mix(in srgb,var(--card) 84%,var(--c)));box-shadow:0 3px 0 color-mix(in srgb,var(--c) 30%,var(--border)),0 8px 12px -6px color-mix(in srgb,var(--c) 35%,transparent)}
+.sj-btn:active{transform:translateY(2px);box-shadow:0 0 0 transparent;filter:none}
+.rq-in:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.rq-r:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--border));background:var(--accentDim)}.rq-r{transition:background .15s,border-color .15s}
+.rq-c:hover{transform:translateY(-1px);border-color:var(--accent)}
+.rq-go:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.rq-c:active,.rq-go:active{transform:translateY(3px);box-shadow:0 0 0 transparent;filter:none}
 }
-.rq-t{background:linear-gradient(90deg,var(--accent),#2563eb);-webkit-background-clip:text;background-clip:text;color:transparent}
-.rq-in{border-bottom-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
+.rq-go{background:linear-gradient(180deg,#43b583,#2f9e6e);border-color:#26805a;box-shadow:0 3px 0 #26805a,0 8px 12px -8px rgba(47,158,110,.6),inset 0 1px 0 rgba(255,255,255,.3)}
+.rq-t{background:none;color:var(--text);-webkit-background-clip:border-box;background-clip:border-box}
+[data-theme=dark] .sj{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 1px 0 rgba(0,0,0,.5),0 12px 22px -14px rgba(0,0,0,.8)}
+@media(prefers-reduced-motion:reduce){.sj::after{animation:none}}
+
+/* ---- Border glow (follows the rotating arc) ---- */
+.sj{isolation:isolate}
+.sj::before{content:"";position:absolute;inset:-3px;border-radius:inherit;z-index:-1;pointer-events:none;
+ background:conic-gradient(from var(--a),transparent 0 40%,color-mix(in srgb,var(--c) 75%,transparent) 78%,var(--c) 92%,transparent 100%);
+ filter:blur(8px);opacity:.9;animation:sjspin 7s linear infinite}
+.sj.c1::before{animation-delay:-1.2s}.sj.c2::before{animation-delay:-2.4s}.sj.c3::before{animation-delay:-3.6s}.sj.c4::before{animation-delay:-4.8s}.sj.c5::before{animation-delay:-6s}
+@media(hover:hover){.sj:hover::before{animation-duration:3s;opacity:1;filter:blur(10px)}}
+[data-theme=dark] .sj::before{opacity:.7}
+@media(prefers-reduced-motion:reduce){.sj::before{animation:none}}
+
+/* ---- Thin crisp border + travelling light streaks (glass-edge look) ---- */
+.sj{--st:transparent 0deg,color-mix(in srgb,var(--c) 35%,transparent) 18deg,color-mix(in srgb,var(--c) 80%,transparent) 34deg,var(--c) 44deg,transparent 46deg}
+.sj::after{padding:1.5px;
+ background:conic-gradient(from var(--a),var(--st)),conic-gradient(from calc(var(--a) + 180deg),var(--st)),linear-gradient(color-mix(in srgb,var(--c) 22%,transparent),color-mix(in srgb,var(--c) 22%,transparent));
+ animation-duration:6s}
+.sj::before{inset:-2px;
+ background:conic-gradient(from var(--a),var(--st)),conic-gradient(from calc(var(--a) + 180deg),var(--st));
+ filter:blur(7px);opacity:.75;animation-duration:6s}
+@media(hover:hover){
+.sj:hover::after{animation-duration:3s;background:conic-gradient(from var(--a),var(--st)),conic-gradient(from calc(var(--a) + 180deg),var(--st)),linear-gradient(color-mix(in srgb,var(--c) 38%,transparent),color-mix(in srgb,var(--c) 38%,transparent))}
+.sj:hover::before{animation-duration:3s;opacity:.95;filter:blur(8px)}
+}
+[data-theme=dark] .sj{--st:transparent 0deg,color-mix(in srgb,var(--c) 40%,transparent) 18deg,color-mix(in srgb,var(--cl) 85%,transparent) 34deg,#fff 44deg,transparent 46deg}
+
+/* ---- Slower animation + tight glow (no outside smear) ---- */
+.sj::after,.sj::before{animation-duration:12s}
+.sj::before{inset:-1px;filter:blur(2.5px);opacity:.55}
+.sj.c1::after,.sj.c1::before{animation-delay:-2s}.sj.c2::after,.sj.c2::before{animation-delay:-4s}.sj.c3::after,.sj.c3::before{animation-delay:-6s}.sj.c4::after,.sj.c4::before{animation-delay:-8s}.sj.c5::after,.sj.c5::before{animation-delay:-10s}
+@media(hover:hover){.sj:hover::after,.sj:hover::before{animation-duration:6s}.sj:hover::before{filter:blur(3px);opacity:.75}}
+
+/* ---- Glow layer removed (caused smear outside the card) ---- */
+.sj::before,.sj:hover::before{content:none;display:none;filter:none;animation:none}
