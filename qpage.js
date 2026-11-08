@@ -19,14 +19,14 @@ function html(r,related){
  return `<!DOCTYPE html>
 <html lang="bn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${url}"><meta name="robots" content="index,follow,max-snippet:-1">
+<link rel="canonical" href="${url}"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#16a34a"><meta name="application-name" content="Paraffin"><meta name="robots" content="index,follow,max-snippet:-1">
 <meta property="og:type" content="article"><meta property="og:site_name" content="Paraffin"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>
 <style>:root{--bg:#f4f8f6;--card:#fff;--border:#e2ece7;--text:#0d1712;--dim:#5b6d64;--accent:#16a34a;--tint:#e8f6ee}@media(prefers-color-scheme:dark){:root{--bg:#070b09;--card:#0e1512;--border:#1c2b23;--text:#f3f7f5;--dim:#8ba296;--accent:#22c55e;--tint:#10231a}}
 *{box-sizing:border-box;margin:0}body{font-family:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;padding:0 16px 48px}
-.w{max-width:720px;margin:0 auto}.top{padding:18px 0 8px}.top a{color:var(--accent);font-weight:700;text-decoration:none;font-size:18px}
+.w{max-width:720px;margin:0 auto}.top{padding:18px 0 8px}.top a{display:inline-block;text-decoration:none}.top img{display:block;height:30px;width:auto}
 .bc{font-size:13px;color:var(--dim);margin:2px 0 10px}.c{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:20px 18px;margin-top:8px}
 h1{font-size:20px;font-weight:700;line-height:1.55}.tag{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);background:var(--tint);padding:2px 10px;border-radius:99px;margin-bottom:10px}
 .o{display:flex;gap:10px;border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:16px}.o b{color:var(--dim)}.o.ok{border-color:var(--accent);background:var(--tint);font-weight:600}
@@ -34,7 +34,7 @@ h1{font-size:20px;font-weight:700;line-height:1.55}.tag{display:inline-block;fon
 .cta{margin-top:16px;padding:18px;border-radius:18px;border:1px solid var(--accent);background:linear-gradient(180deg,var(--card),var(--tint));text-align:center}.cta b{font-size:17px;display:block;margin-bottom:4px}.cta p{font-size:14px;color:var(--dim);margin-bottom:12px}
 .btn{display:inline-block;padding:11px 22px;border-radius:99px;font-weight:700;text-decoration:none;font-size:15px;margin:4px}.btn.p{background:var(--accent);color:#fff}.btn.s{border:1px solid var(--accent);color:var(--accent)}
 h2{font-size:16px;margin:22px 0 6px}ul{padding-left:20px}li{margin:6px 0;font-size:15px}a{color:var(--accent)}.f{margin-top:20px;font-size:13px;color:var(--dim);text-align:center}.f a{margin:0 6px}</style></head>
-<body><div class="w"><div class="top"><a href="/">← Paraffin | প্যারাফিন</a></div>
+<body><div class="w"><div class="top"><a href="/" aria-label="Paraffin"><picture><source media="(prefers-color-scheme: dark)" srcset="/img/logo-dark.png"><img src="/img/logo.png" alt="Paraffin | প্যারাফিন" width="112" height="30"></picture></a></div>
 <div class="bc">${esc(r.subject||'')}${r.chapter?' › '+esc(r.chapter):''}</div>
 <main class="c">${tag?`<span class="tag">${esc(tag)}</span>`:''}<h1>${esc(q)}</h1>${img?`<img class="q" src="${esc(img)}" alt="" loading="lazy">`:''}
 ${o.map((x,i)=>x?`<div class="o${a.includes(i)?' ok':''}"><b>(${BN[i]})</b><span>${esc(plain(x))}${a.includes(i)?' ✓':''}</span></div>`:'').join('')}

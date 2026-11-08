@@ -1,6 +1,6 @@
 const r=require('express').Router(),db=require('../db'),{auth,admin,staff,optional}=require('../middleware'),{fail}=require('../util'),cache=require('../cache'),{limit}=require('../ratelimit');
 const ENG=/^[A-Za-z0-9\u0980-\u09FF][A-Za-z0-9\u0980-\u09FF\u200c\u200d .&'()\/-]{0,59}$/, BNDIG=s=>String(s==null?'':s).replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)),YR=/^(19|20)\d{2}(-\d{2})?$/;
-const {cleanSrc}=require('../catalog');
+const {cleanSrc,deriveCat}=require('../catalog');
 const CATS=['class6','class7','class8','ssc_science','ssc_arts','ssc_commerce','hsc_science','hsc_arts','hsc_commerce','adm_medical','adm_varsity','adm_varsity_arts','adm_varsity_commerce','adm_engineering','adm_nursing','bcs'];
 const GUEST_MAX=50; // login chara mot koyta prosno dekha jabe (baki locked)
 const nk=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim(),ik=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g,'');
@@ -53,9 +53,15 @@ const insQ=async(args,p)=>{let r;try{[r]=await db.query(INS,[...args,p.inst,p.ye
 async function mergeInto(row,p){const have=parseSrc(row),seen=new Set(have.map(x=>ik(x.i)+'|'+x.y)),all=[...have];for(const x of p.src)if(!seen.has(ik(x.i)+'|'+x.y)){seen.add(ik(x.i)+'|'+x.y);all.push(x)}
  const oc=csv(row.category),nc=p.cat?p.cat.split(','):[],cat=(!oc.length||!nc.length)?'':[...new Set([...oc,...nc])].join(',');
  await db.query('UPDATE questions SET sources=?,tag=?,institution=?,year=?,category=? WHERE id=?',[JSON.stringify(all),tagOf(all),[...new Set(all.map(x=>x.i).filter(Boolean))].join(','),[...new Set(all.map(x=>x.y).filter(Boolean))].join(','),cat,row.id]);return{id:row.id,tag:tagOf(all),category:cat,added:all.length-have.length}}
-r.get('/',optional,async(q,s)=>{try{const w=[],a=[];if(q.query.subject){w.push('subject=?');a.push(q.query.subject)}
+r.get('/',optional,async(q,s)=>{try{const w=[],a=[];
+  // Protita user shudhu nijer category-r prosno dekhbe (admission e job / class 7-8 er prosno ashbe na).
+  // login kora student: server nijei category ber kore (client er ?category= er upor bhorosha kore na). Admin/teacher: ja chay.
+  // guest: category bachhai kore ashte hobe, na hole kono prosno nai.
+  let cat=q.query.category;
+  if(q.user&&q.user.id&&q.user.role!=='admin'&&q.user.role!=='teacher'){try{const u=await cache.get('ucat|'+q.user.id,60,async()=>(await db.query('SELECT category,exam_type,class_name,department FROM users WHERE id=?',[q.user.id]))[0][0]),d=deriveCat(u);if(d&&CATS.includes(d))cat=d}catch(e){}}
+  if(!q.user&&!(cat&&CATS.includes(cat))){s.set({'X-Total':'0','X-Need-Cat':'1','Cache-Control':'private, no-store'});return s.json([])}if(q.query.subject){w.push('subject=?');a.push(q.query.subject)}
  // student: শুধু নিজের category এর প্রশ্ন. category ফাঁকা (সবার জন্য) প্রশ্ন: BCS/চাকরি সংক্রান্ত উৎস হলে শুধু bcs শিক্ষার্থী পায়, নইলে bcs ছাড়া সবাই পায়
- if(q.query.category&&CATS.includes(q.query.category)){const c=q.query.category;w.push("(FIND_IN_SET(?,category) OR (category='' AND CONCAT_WS(' ',institution,sources,tag) "+(c==='bcs'?'':'NOT ')+"REGEXP ?))");a.push(c,JOB_RE)}
+ if(cat&&CATS.includes(cat)){const c=cat;w.push("(FIND_IN_SET(?,category) OR (category='' AND CONCAT_WS(' ',institution,sources,tag) "+(c==='bcs'?'':'NOT ')+"REGEXP ?))");a.push(c,JOB_RE)}
  const PS=2000,pg=q.query.page===undefined?-1:Math.max(0,parseInt(q.query.page)||0);
  // ?page=0,1,2… দিলে ২০০০টি করে (Vercel এর ৪.৫MB response সীমার জন্য); না দিলে সর্বোচ্চ ৪০০০টি (পুরোনো ক্লায়েন্ট). X-Total = আসল মোট সংখ্যা
  const out=await cache.get('q|'+JSON.stringify([w.length?a:'',pg]),30,async()=>{const wh=w.length?' WHERE '+w.join(' AND '):'',[[c]]=await db.query('SELECT COUNT(*) n FROM questions'+wh,a),[rows]=await db.query('SELECT * FROM questions'+wh+' ORDER BY id DESC'+(pg<0?' LIMIT 4000':' LIMIT '+PS+' OFFSET '+(pg*PS)),a);return{n:c.n,list:rows.map(map)}});s.set('X-Total',String(out.n));
