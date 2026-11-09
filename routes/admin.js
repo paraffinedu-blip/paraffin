@@ -69,10 +69,11 @@ r.delete('/users/:id',h(async q=>{const id=+q.params.id;const[[u]]=await db.quer
  await db.query('DELETE FROM users WHERE id=?',[id]);dropUser(id);return{ok:true}}));
 r.get('/payments',h(()=>rows('SELECT p.id,p.trx_id,p.method,p.amount,p.status,p.created_at,u.name,u.phone,u.email,c.title course FROM payments p LEFT JOIN users u ON u.id=p.user_id LEFT JOIN courses c ON c.id=p.course_id ORDER BY p.id DESC LIMIT 300')));
 r.put('/payments/:id',h(async q=>{if(!['pending','approved','rejected'].includes(q.body.status))throw new Error('bad status');await db.query('UPDATE payments SET status=? WHERE id=?',[q.body.status,q.params.id]);return{ok:true}}));
-r.get('/support',h(async()=>{const x=await rows("SELECT k,v FROM settings WHERE k IN('support_phone','support_fb')"),o={};x.forEach(i=>o[i.k]=i.v);return{phone:o.support_phone||'',fb:o.support_fb||''}}));
+r.get('/support',h(async()=>{const x=await rows("SELECT k,v FROM settings WHERE k IN('support_phone','support_fb','support_links')"),o={};x.forEach(i=>o[i.k]=i.v);return{phone:o.support_phone||'',fb:o.support_fb||'',links:require('../supportlinks').parse(o.support_links)}}));
 r.put('/support',h(async q=>{let ph=String(q.body.phone||'').replace(/[^0-9+]/g,'').slice(0,20),fb=String(q.body.fb||'').trim().slice(0,255);
  if(fb&&!/^https?:\/\//i.test(fb))fb='https://'+fb;
- for(const[k,v]of[['support_phone',ph],['support_fb',fb]])await db.query('INSERT INTO settings(k,v) VALUES(?,?) ON DUPLICATE KEY UPDATE v=VALUES(v)',[k,v]);return{ok:true}}));
+ const SL=require('../supportlinks');const sl=Array.isArray(q.body.links)?JSON.stringify(SL.clean(q.body.links)):null;
+ for(const[k,v]of[['support_phone',ph],['support_fb',fb],...(sl===null?[]:[['support_links',sl]])])await db.query('INSERT INTO settings(k,v) VALUES(?,?) ON DUPLICATE KEY UPDATE v=VALUES(v)',[k,v]);return{ok:true}}));
 r.get('/payinfo',h(async()=>{const x=await rows("SELECT k,v FROM settings WHERE k IN('pay_bkash','pay_nagad','pay_rocket')"),o={};x.forEach(i=>o[i.k]=i.v);return{bkash:o.pay_bkash||'',nagad:o.pay_nagad||'',rocket:o.pay_rocket||''}}));
 r.put('/payinfo',h(async q=>{for(const k of['bkash','nagad','rocket']){const v=String(q.body[k]||'').replace(/[^0-9+\-]/g,'').slice(0,20);await db.query('INSERT INTO settings(k,v) VALUES(?,?) ON DUPLICATE KEY UPDATE v=VALUES(v)',['pay_'+k,v])}return{ok:true}}));
 r.get('/notices',h(async()=>(await rows('SELECT * FROM notices ORDER BY id DESC')).map(withCats)));
