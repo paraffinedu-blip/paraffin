@@ -77,7 +77,7 @@ async function init(){
  if(!pool)throw err;
  // দ্রুত cold start: schema/migration আগেই হয়ে গেলে (settings.schema_ver মিললে) ৪০+ query বাদ — শুধু ১টি query।
  // schema/migration কোড বদলালে SCHEMA_VER পাল্টে দাও, তাহলে একবার পুরো init চলবে।
- const SCHEMA_VER='2026-11-07-question-bank-inst';let fast=false;
+ const SCHEMA_VER='2026-11-13-course-routine-lastdance';let fast=false;
  try{const[[sv]]=await pool.query("SELECT v FROM settings WHERE k='schema_ver'");fast=!!sv&&sv.v===SCHEMA_VER}catch(e){}
  if(!fast){
  await pool.query(SCHEMA);
