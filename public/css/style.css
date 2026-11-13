@@ -529,3 +529,5 @@ button,a,.opt,.tile,.cls,.tabb,.pill{touch-action:manipulation}
 [data-theme=dark] .qb3.x{background:radial-gradient(150px 90px at 20px 20px,color-mix(in srgb,var(--c) 22%,transparent),transparent 72%),linear-gradient(180deg,#18221d,#111915)}
 [data-theme=dark] .qb3:active{box-shadow:inset 0 4px 12px -3px rgba(0,0,0,.7)}
 @media(prefers-reduced-motion:reduce){.qb3,.qb-av{transition:none!important}}
+
+.rt-img{display:block;margin:0 0 12px;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:var(--card,#fff)}.rt-img img{display:block;width:100%;height:auto}
