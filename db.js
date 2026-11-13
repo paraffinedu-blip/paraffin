@@ -77,7 +77,7 @@ async function init(){
  if(!pool)throw err;
  // দ্রুত cold start: schema/migration আগেই হয়ে গেলে (settings.schema_ver মিললে) ৪০+ query বাদ — শুধু ১টি query।
  // schema/migration কোড বদলালে SCHEMA_VER পাল্টে দাও, তাহলে একবার পুরো init চলবে।
- const SCHEMA_VER='2026-11-13-course-routine-lastdance';let fast=false;
+ const SCHEMA_VER='2026-11-13-lastdance-oldprice';let fast=false;
  try{const[[sv]]=await pool.query("SELECT v FROM settings WHERE k='schema_ver'");fast=!!sv&&sv.v===SCHEMA_VER}catch(e){}
  if(!fast){
  await pool.query(SCHEMA);
@@ -124,10 +124,11 @@ async function init(){
  ['SSC পদার্থবিজ্ঞান ফাউন্ডেশন','SSC',18,'৬ সপ্তাহ','ফ্রি',1,'SSC পরীক্ষার্থীদের জন্য পদার্থবিজ্ঞানের মূল ধারণাগুলো সহজ ভাষায়, উদাহরণসহ।','ভেক্টর|গতি ও বল|কাজ, ক্ষমতা ও শক্তি|তরঙ্গ ও শব্দ'],
  ['HSC রসায়ন মাস্টারক্লাস','HSC',30,'৪ মাস','৳১২০০',0,'HSC ও ভর্তি পরীক্ষা উপযোগী রসায়নের অধ্যায়ভিত্তিক বিস্তারিত আলোচনা ও প্রশ্ন অনুশীলন।','মৌলের পর্যায়বৃত্ত ধর্ম|রাসায়নিক বন্ধন|জৈব রসায়ন|তড়িৎ রসায়ন']]]));
 // একবারই: "The Last Dance for Medi" ফ্রি কোর্স + পরীক্ষার রুটিন ইমেজ (admin পরে কোর্স থেকে সম্পাদনা/মুছতে পারবে)
- {const[[f]]=await pool.query("SELECT COUNT(*) c FROM settings WHERE k='seed_lastdance'");
+ {const[[f]]=await pool.query("SELECT COUNT(*) c FROM settings WHERE k='seed_lastdance2'");
   if(!f.c){const[[h]]=await pool.query("SELECT COUNT(*) c FROM courses WHERE title='The Last Dance for Medi'");
-   if(!h.c)await pool.query('INSERT INTO courses(title,tag,lessons,duration,price,is_free,description,syllabus,category,old_price,badge,sort_order,routine_img) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',['The Last Dance for Medi','Medi Exam Batch',24,'১৫ নভেম্বর – ৯ ডিসেম্বর ২০২৬','ফ্রি',1,'বিনামূল্যে Medi Exam Batch — প্রতিদিন রুটিন অনুযায়ী টাস্ক ও রাত ১০টায় লাইভ পরীক্ষা, সেন্ট্রাল মেরিট এবং ব্যাখ্যাসহ সলভ।',['প্রতিদিন রুটিন অনুযায়ী টাস্ক দেওয়া এবং নেওয়া হবে।','প্রতিদিন রাত দশটায় লাইভ পরীক্ষার লিংক দেওয়া হবে।','টাস্ক শেষ করলে পরীক্ষায় ৮০% নাম্বার তোলা সম্ভব। কোনো পরীক্ষায় ৭০% এর কম মার্কস পেলে ব্যাচ থেকে রিমুভ করে দেওয়া হবে।','সেন্ট্রাল মেরিট দেওয়া হবে মার্কস অনুযায়ী।','পরীক্ষার নির্দিষ্ট সময় পর রেজাল্টের সাথে ব্যাখ্যাসহ সলভ দেওয়া হবে।','আমাদের app এ আনলিমিটেড চর্চা করতে পারবে বিনামূল্যে।','টাস্কসহ সব আপডেট পেতে Telegram চ্যানেলে যুক্ত থাকতে হবে। চ্যানেলের লিংক Contact এ আছে।'].join('|'),'','','ফ্রি',-1,'img/lastdance-schedule.png|img/lastdance-modeltest.png']);
-   await pool.query("INSERT IGNORE INTO settings(k,v) VALUES('seed_lastdance','1')")}}
+   if(!h.c)await pool.query('INSERT INTO courses(title,tag,lessons,duration,price,is_free,description,syllabus,category,old_price,badge,sort_order,routine_img) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',['The Last Dance for Medi','Medi Exam Batch',24,'১৫ নভেম্বর – ৯ ডিসেম্বর ২০২৬','ফ্রি',1,'বিনামূল্যে Medi Exam Batch — প্রতিদিন রুটিন অনুযায়ী টাস্ক ও রাত ১০টায় লাইভ পরীক্ষা, সেন্ট্রাল মেরিট এবং ব্যাখ্যাসহ সলভ।',['প্রতিদিন রুটিন অনুযায়ী টাস্ক দেওয়া এবং নেওয়া হবে।','প্রতিদিন রাত দশটায় লাইভ পরীক্ষার লিংক দেওয়া হবে।','টাস্ক শেষ করলে পরীক্ষায় ৮০% নাম্বার তোলা সম্ভব। কোনো পরীক্ষায় ৭০% এর কম মার্কস পেলে ব্যাচ থেকে রিমুভ করে দেওয়া হবে।','সেন্ট্রাল মেরিট দেওয়া হবে মার্কস অনুযায়ী।','পরীক্ষার নির্দিষ্ট সময় পর রেজাল্টের সাথে ব্যাখ্যাসহ সলভ দেওয়া হবে।','আমাদের app এ আনলিমিটেড চর্চা করতে পারবে বিনামূল্যে।','টাস্কসহ সব আপডেট পেতে Telegram চ্যানেলে যুক্ত থাকতে হবে। চ্যানেলের লিংক Contact এ আছে।'].join('|'),'','1499','ফ্রি',-1,'img/lastdance-schedule.png|img/lastdance-modeltest.png']);
+   else await pool.query("UPDATE courses SET old_price='1499' WHERE title='The Last Dance for Medi' AND old_price=''");
+   await pool.query("INSERT IGNORE INTO settings(k,v) VALUES('seed_lastdance2','1')")}}
   await once('exams','exams',()=>pool.query('INSERT INTO exams(title,sub,year,duration_min) VALUES ?',[[['৪৩তম BCS প্রিলি','বাংলা + ইংরেজি + GK · ১০০টি MCQ','২০২৪',40],['৪২তম BCS প্রিলি','সকল বিষয় · ১০০টি MCQ','২০২৩',40],['SSC 2023','বাংলা + গণিত · ৫০টি MCQ','২০২৩',25],['HSC 2023','বাংলা + পদার্থ · ৫০টি MCQ','২০২৩',25]]]));
  {const[[f]]=await pool.query("SELECT COUNT(*) c FROM settings WHERE k='seed_mentors'"); // admin sob mentor muchle abar sample seed hobe na
   if(!f.c){if(!await cnt('mentors'))await pool.query('INSERT INTO mentors(name,kind,role,email,photo_url) VALUES ?',[[['Md. Anwar Hossain','founder','Founder','anwar183795@gmail.com','img/founder.jpg'],['Fatema Tuz Zohora','teacher',"Cox's Bazar Medical College",null,'img/mascot-study.jpg']]]);await pool.query("INSERT IGNORE INTO settings(k,v) VALUES('seed_mentors','1')")}}
