@@ -11,3 +11,12 @@ Changed files:
 - public/css/style.css : highlight animation
 
 Deploy: kono DB migration lagbe na. Deploy er por admin page hard refresh dao.
+
+## Update 2 — admin/teacher account diye exam dile result ashto na
+- routes/results.js : admin/teacher (DB user, id>0) er result o save hoy (age shudhu student er hoto)
+- routes/admin.js   : ফলাফল list o sig e admin/teacher er result dekhay
+Note: .env er ADMIN_PHONE/ADMIN_PASSWORD wala "env admin" (id=0) er result save hoy na — DB te thaka account diye dite hobe.
+
+## Update 3 — Upcoming live exam e 3D countdown
+- public/js/app.js  : cdCard()/cdTick() — Exam -> Live Exam -> Upcoming card e countdown (দিন/ঘণ্টা/মিনিট/সেকেন্ড); shesh 1 minute e orange "hot", shesh 10 sec e kanpe; 0 hole nije server theke list ene Join Now dekhay
+- public/css/style.css : .cdc / .cd-* (3D key-tile, flip animation, Do or Die er moto hard-shadow)
