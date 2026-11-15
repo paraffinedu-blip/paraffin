@@ -656,3 +656,8 @@ button,a,.opt,.tile,.cls,.tabb,.pill{touch-action:manipulation}
 #dd-fx i{position:absolute;left:0;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);box-shadow:0 0 8px rgba(251,146,60,.7);transform:translateX(-120%);animation:ddline .4s linear infinite}
 @keyframes ddline{to{transform:translateX(420%)}}
 @media (prefers-reduced-motion:reduce){#dd-fx{display:none}}
+
+/* ===== নেগেটিভ মার্কিং নোটিস (কুইজ/লাইভ পরীক্ষা) ===== */
+.dd-negb{margin:0 16px 12px;padding:8px 12px;border-radius:12px;background:rgba(245,158,11,.14);color:#b45309;font-weight:700;font-size:12.5px;border:1px solid rgba(245,158,11,.35)}
+.dd-negb.ok{background:var(--accentDim);color:var(--accent);border-color:transparent}
+[data-theme=dark] .dd-negb:not(.ok){color:#fbbf24}

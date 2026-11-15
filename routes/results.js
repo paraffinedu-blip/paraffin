@@ -9,10 +9,12 @@ const liveQ=async(sql,a)=>{try{return await db.query(sql,a)}catch(e){if(e.code==
 const getAt=async(uid,eid)=>(await liveQ('SELECT * FROM live_attempts WHERE user_id=? AND exam_id=?',[uid,eid]))[0][0]||null;
 // উত্তর সার্ভারে মিলিয়ে নম্বর হিসাব + results এ সেভ
 async function record(u,ex,eid,ans,negIn,tIn){
+ // exam এর নিজস্ব (admin বাছাই করা) প্রশ্নের তালিকা থাকলে শুধু সেগুলোই গোনা হয়; মোট = ওই প্রশ্নসংখ্যা
+ let exIds=null;try{const[xr]=await db.query('SELECT question_id FROM exam_questions WHERE exam_id=?',[eid]);if(xr.length){exIds=new Set(xr.map(x=>+x.question_id));ans=ans.filter(a=>exIds.has(+(a&&a[0])))}}catch(e){}
  const ids=[...new Set(ans.map(a=>+(a&&a[0])).filter(x=>x>0))],key={};
  if(ids.length){const[rows]=await db.query('SELECT * FROM questions WHERE id IN (?)',[ids]);rows.forEach(x=>{const l=String(x.answers||'').split(',').filter(t=>t!=='').map(Number).filter(n=>n>=0&&n<=4);key[x.id]=l.length>1?[...new Set(l)].sort((a,b)=>a-b):[+x.answer]})}
  let c=0,w=0;for(const a of ans){const id=+(a&&a[0]),raw=a&&a[1],sel=[...new Set((Array.isArray(raw)?raw:[raw]).map(Number))].filter(n=>Number.isInteger(n)&&n>=0&&n<=4).sort((x,y)=>x-y);if(!sel.length||!(id in key))continue;(sel.length===key[id].length&&sel.every((x,i)=>x===key[id][i]))?c++:w++}
- const total=ans.length,sk=total-c-w,neg=Math.min(1,Math.max(0,+negIn||0)),marks=Math.max(0,+(c-w*neg).toFixed(2));
+ const total=exIds?exIds.size:ans.length,sk=Math.max(0,total-c-w),neg=Math.min(1,Math.max(0,+(ex&&ex.is_live?ex.neg_mark:negIn)||0)),marks=Math.max(0,+(c-w*neg).toFixed(2));
  const t=tIn==null||!Number.isFinite(+tIn)?null:Math.max(0,Math.min(86400,Math.round(+tIn)));
  const[dup]=await db.query('SELECT id FROM results WHERE user_id=? AND exam_id=? AND created_at>NOW()-INTERVAL 10 SECOND LIMIT 1',[u.id,eid]);
  if(dup.length)return{dup:true};
@@ -20,7 +22,7 @@ async function record(u,ex,eid,ans,negIn,tIn){
  try{await db.query('INSERT INTO results(user_id,exam_id,exam_title,score,total,correct,wrong,skipped,marks,time_sec,answers) VALUES(?,?,?,?,?,?,?,?,?,?,?)',[...row,store.length<200000?store:null])}catch(e){if(e.code!=='ER_BAD_FIELD_ERROR')throw e;await db.query('INSERT INTO results(user_id,exam_id,exam_title,score,total,correct,wrong,skipped,marks,time_sec) VALUES(?,?,?,?,?,?,?,?,?,?)',row)}
  require('../activity').log(u.id,'exam_submit',{screen:'exam',ref:eid,label:ex.title,meta:{c,w,sk,marks,t}});
  return{correct:c,wrong:w,skipped:sk,marks}}
-const getEx=async eid=>(await db.query('SELECT id,title,is_live,live_start,live_end,duration_min FROM exams WHERE id=?',[eid]))[0][0];
+const getEx=async eid=>(await db.query('SELECT id,title,is_live,live_start,live_end,duration_min,neg_mark FROM exams WHERE id=?',[eid]))[0][0];
 const DONE_MSG='তুমি এই লাইভ পরীক্ষা ইতোমধ্যে দিয়েছ — লাইভ পরীক্ষা একবারই দেওয়া যায়। পরীক্ষা শেষ হলে Previous Exam থেকে উত্তর দেখতে পারবে।';
 // লাইভ পরীক্ষা শুরু / আবার ঢোকা: প্রথমবার হলে সময় শুরু হয়; আগে শুরু করে থাকলে বাকি সময় থেকেই চলে
 r.post('/live/start',auth,limit('livestart',40,60000),async(q,s)=>{try{
@@ -56,7 +58,7 @@ r.get('/live/mine',auth,async(q,s)=>{try{const u=q.user;if(!u)return s.json({});
 // শিক্ষার্থী পরীক্ষা শেষ করলে ফল সেভ। উত্তর সার্ভারে আবার মিলিয়ে দেখা হয় (ক্লায়েন্টের পাঠানো নম্বর বিশ্বাস করা হয় না)
 r.post('/',auth,async(q,s)=>{try{
  const u=q.user;if(!u)return s.json({ok:false,skipped:true});const uid=u.id||0,stud=uid>0&&u.role==='student';
- const b=q.body||{},eid=+b.exam_id;let ans=Array.isArray(b.answers)?b.answers.slice(0,300):[],tIn=b.time_sec;
+ const b=q.body||{},eid=+b.exam_id;let ans=Array.isArray(b.answers)?b.answers.slice(0,600):[],tIn=b.time_sec;
  if(!eid||!ans.length)return s.status(400).json({error:'bad request'});
  const ex=await getEx(eid);if(!ex)return s.status(404).json({error:'পরীক্ষা পাওয়া যায়নি'});
  const now=Date.now(),st=liveState(ex,now);let at=null,isLive=false;

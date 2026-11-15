@@ -88,8 +88,9 @@ const saveExamQs=async(examId,raw)=>{const ids=[...new Set((Array.isArray(raw)?r
  const ok=new Set((await rows('SELECT id FROM questions WHERE id IN(?)',[ids])).map(x=>x.id)),keep=ids.filter(x=>ok.has(x));
  if(keep.length)await db.query('INSERT INTO exam_questions(exam_id,question_id,sort_order) VALUES ?',[keep.map((id,n)=>[examId,id,n])]);return keep.length};
 // Live exam: is_live + (optional) shuru/shesh somoy (epoch ms)
+const negOf=b=>[0.25,0.5].includes(+b.neg_mark)?+b.neg_mark:0; // নেগেটিভ মার্কিং: শুধু ০ / ০.২৫ / ০.৫
 const liveOf=b=>{const on=b.is_live?1:0,st=Number(b.live_start)||null,en=Number(b.live_end)||null;if(on&&st&&en&&en<=st)throw new Error('Live শেষের সময় শুরুর সময়ের পরে দাও');return[on,on?st:null,on?en:null]};
-r.post('/exams',h(async q=>{const b=q.body,[x]=await db.query('INSERT INTO exams(title,sub,year,duration_min,is_live,live_start,live_end,category) VALUES(?,?,?,?,?,?,?,?)',[b.title,b.sub,b.year,+b.duration_min||30,...liveOf(b),catStr(b)]);
+r.post('/exams',h(async q=>{const b=q.body,[x]=await db.query('INSERT INTO exams(title,sub,year,duration_min,is_live,live_start,live_end,category,neg_mark) VALUES(?,?,?,?,?,?,?,?,?)',[b.title,b.sub,b.year,+b.duration_min||30,...liveOf(b),catStr(b),negOf(b)]);
  const n=Array.isArray(b.question_ids)?await saveExamQs(x.insertId,b.question_ids):0;return{ok:true,id:x.insertId,questions:n}}));
 r.get('/exams/:id/questions',h(async q=>(await rows('SELECT question_id FROM exam_questions WHERE exam_id=? ORDER BY sort_order,question_id',[q.params.id])).map(x=>x.question_id)));
 r.get('/reports',h(async q=>{const l=await rows('SELECT r.id,r.text,r.image,r.created_at,u.name,u.phone,q.question FROM reports r LEFT JOIN users u ON u.id=r.user_id LEFT JOIN questions q ON q.id=r.question_id ORDER BY r.id DESC LIMIT 200');return q.user.role==='admin'?l:l.map(x=>({...x,phone:''}))}));
@@ -120,7 +121,7 @@ r.put('/exams/:id/live',h(async q=>{const on=q.body.is_live?1:0,[e]=await rows('
  // purono (shesh hoye jaoa) somoy thakle Live chalu korar somoy segulo muche dei, nahole sathe sathe "ended" hoye jabe
  if(on&&Number(e.live_end)&&Number(e.live_end)<Date.now())await db.query('UPDATE exams SET is_live=1,live_start=NULL,live_end=NULL WHERE id=?',[q.params.id]);
  else await db.query('UPDATE exams SET is_live=? WHERE id=?',[on,q.params.id]);return{ok:true}}));
-r.put('/exams/:id',h(async q=>{const b=q.body;await db.query('UPDATE exams SET title=?,sub=?,year=?,duration_min=?,is_live=?,live_start=?,live_end=?,category=? WHERE id=?',[b.title,b.sub,b.year,+b.duration_min||30,...liveOf(b),catStr(b),q.params.id]);
+r.put('/exams/:id',h(async q=>{const b=q.body;await db.query('UPDATE exams SET title=?,sub=?,year=?,duration_min=?,is_live=?,live_start=?,live_end=?,category=?,neg_mark=? WHERE id=?',[b.title,b.sub,b.year,+b.duration_min||30,...liveOf(b),catStr(b),negOf(b),q.params.id]);
  const n=Array.isArray(b.question_ids)?await saveExamQs(+q.params.id,b.question_ids):undefined;return{ok:true,questions:n}}));
 r.put('/notices/:id',h(async q=>{if(!String(q.body.text||'').trim())throw new Error('নোটিশ লেখো');await db.query('UPDATE notices SET text=?,category=? WHERE id=?',[q.body.text.trim(),catStr(q.body),q.params.id]);return{ok:true}}));
 // ---- Book folders: create once, pick later ----
