@@ -661,3 +661,6 @@ button,a,.opt,.tile,.cls,.tabb,.pill{touch-action:manipulation}
 .dd-negb{margin:0 16px 12px;padding:8px 12px;border-radius:12px;background:rgba(245,158,11,.14);color:#b45309;font-weight:700;font-size:12.5px;border:1px solid rgba(245,158,11,.35)}
 .dd-negb.ok{background:var(--accentDim);color:var(--accent);border-color:transparent}
 [data-theme=dark] .dd-negb:not(.ok){color:#fbbf24}
+
+/* শেয়ার করা লাইভ লিংক থেকে এলে ওই পরীক্ষার কার্ড একটু জ্বলে ওঠে */
+.lvpulse{animation:lvp 1.2s ease 3}@keyframes lvp{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}50%{box-shadow:0 0 0 7px rgba(220,38,38,.28)}}

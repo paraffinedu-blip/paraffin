@@ -54,8 +54,14 @@ r.get('/backup/download',async(q,s)=>{try{const id=+q.query.id||0;let sql,when=n
  s.set({'Content-Type':'application/sql; charset=utf-8','Content-Disposition':'attachment; filename="'+name+'.sql"'});s.send(sql)}catch(e){console.error(e);s.status(500).json({error:fail(e)})}});
 // পরীক্ষার ফলাফল (শুধু student এর) — ?exam=ID দিলে ওই পরীক্ষার
 r.get('/results',h(async q=>{const ex=+q.query.exam||0;
+ try{await require('./results').finalizeExpired(true)}catch(e){console.error('finalize',e.message)} // সময় শেষ হওয়া সবার ফল আগে জমা
  try{return await rows("SELECT r.id,r.created_at,r.exam_id,COALESCE(e.title,r.exam_title) exam,r.correct,r.wrong,r.skipped,r.total,r.marks,r.score,r.time_sec,u.id uid,u.pf_no,u.name,u.phone,u.email,u.category,u.exam_type,u.class_name,u.department FROM results r JOIN users u ON u.id=r.user_id LEFT JOIN exams e ON e.id=r.exam_id WHERE u.role='student'"+(ex?' AND r.exam_id=?':'')+' ORDER BY r.id DESC LIMIT 5000',ex?[ex]:[])}
  catch(e){if(e.code==='ER_BAD_FIELD_ERROR')return{error:'results টেবিলে নতুন column নেই — add_results_columns.sql চালাও'};throw e}}));
+// হালকা 'পরিবর্তন হয়েছে কিনা' চেক — admin ফলাফল পাতা প্রতি ~১০ সেকেন্ডে এটা ডাকে; বদলালে তবেই পুরো তালিকা আবার আনে (লাইভ আপডেট)
+r.get('/results/sig',h(async()=>{try{await require('./results').finalizeExpired()}catch(e){console.error('finalize',e.message)}
+ const[[c]]=await db.query("SELECT COUNT(*) n,COALESCE(MAX(r.id),0) m FROM results r JOIN users u ON u.id=r.user_id WHERE u.role='student'");let act=0;
+ try{const[[a]]=await db.query('SELECT COUNT(*) c FROM live_attempts WHERE submitted=0 AND ends_ms>?',[Date.now()]);act=+a.c}catch(e){}
+ return{n:+c.n,m:+c.m,active:act}}));
 r.delete('/results/:id',h(async q=>{await db.query('DELETE FROM results WHERE id=?',[+q.params.id]);return{ok:true}}));
 // শিক্ষার্থী ব্যান / আনব্যান (শুধু student; admin কে না)
 r.post('/users/:id/ban',h(async q=>{const id=+q.params.id,ban=q.body&&q.body.banned?1:0;const[[u]]=await db.query('SELECT id,role FROM users WHERE id=?',[id]);
