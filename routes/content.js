@@ -7,7 +7,7 @@ const gc=(p,table,order)=>r.get(p,async(q,s)=>{try{const w=catWhere(q),key='g|'+
 gc('/courses','courses','ORDER BY sort_order,id');gc('/books','books','ORDER BY id DESC');
 r.post('/books',auth,admin,async(q,s)=>{try{if(!String(q.body.title||'').trim()||!okUrl(q.body.file_url))return s.status(400).json({error:'শিরোনাম ও সঠিক লিংক (https://...) দাও'});try{await db.query('INSERT INTO books(title,file_url,folder,category) VALUES(?,?,?,?)',[q.body.title,q.body.file_url,(q.body.folder||'').trim(),catStr(q.body)])}catch(e){if(e.code!=='ER_BAD_FIELD_ERROR')throw e;await db.query('INSERT INTO books(title,file_url) VALUES(?,?)',[q.body.title,q.body.file_url])}s.json({ok:true})}catch(e){E(s,e)}});
 r.delete('/books/:id',auth,admin,async(q,s)=>{try{await db.query('DELETE FROM books WHERE id=?',[q.params.id]);s.json({ok:true})}catch(e){E(s,e)}});
-g('/mentors',"SELECT id,name,kind,role,email,photo_url FROM mentors ORDER BY FIELD(kind,'founder','cto','teacher'),id");
+g('/mentors',"SELECT id,name,kind,role,email,photo_url,whatsapp,website FROM mentors ORDER BY FIELD(kind,'founder','cto','teacher'),id");
 // course lessons: title sobai dekhe, link (url) shudhu jara kinechhe (approved payment) / free course / admin
 r.get('/courses/:id/lessons',optional,async(q,s)=>{try{const u=q.user||null;
  const[[c]]=await db.query('SELECT id,is_free FROM courses WHERE id=?',[q.params.id]);if(!c)return s.status(404).json({error:'কোর্স পাওয়া যায়নি'});

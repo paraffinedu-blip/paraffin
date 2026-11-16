@@ -697,3 +697,46 @@ button,a,.opt,.tile,.cls,.tabb,.pill{touch-action:manipulation}
 @keyframes cdFlip{0%{transform:rotateX(-100deg) scaleY(.7);opacity:.15}60%{transform:rotateX(14deg);opacity:1}100%{transform:rotateX(0)}}
 @keyframes cdShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.5px) rotate(-.6deg)}75%{transform:translateX(1.5px) rotate(.6deg)}}
 @media(prefers-reduced-motion:reduce){.cdc,.cdc::after,.cd-glow,.cd-v.flip,.cdc.now .cd-face,.cd-sep,.cd-pill i{animation:none}}
+
+/* ---- Mentor পাতা: ৩D প্রফেশনাল কার্ড (Founder/CTO গাঢ় গ্লাসি, Teacher ঠেসে-বসা কার্ড) ---- */
+.mt-w{padding-bottom:24px}
+.mt-h{display:flex;align-items:center;gap:8px;margin:18px 16px 12px;font-size:12px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--accent)}.mt-h svg{width:15px;height:15px}.mt-h::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+.mt-fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px;padding:6px 16px 8px}
+.mt-f{--gx:50%;--gy:0%;position:relative;overflow:hidden;text-align:center;padding:22px 16px 18px;border-radius:24px;color:#ecfdf5;border:1px solid rgba(74,222,128,.35);background:radial-gradient(120% 90% at 50% -10%,#166534 0,#052e1b 58%,#03140c 100%);box-shadow:0 8px 0 #022c1a,0 24px 32px -16px rgba(5,150,105,.6),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .25s ease,box-shadow .25s;will-change:transform;animation:mtIn .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*90ms)}
+.mt-f.ct{border-color:rgba(103,232,249,.4);background:radial-gradient(120% 90% at 50% -10%,#155e75 0,#0b2a36 58%,#05141b 100%);box-shadow:0 8px 0 #04202a,0 24px 32px -16px rgba(8,145,178,.55),inset 0 1px 0 rgba(255,255,255,.14)}
+.mt-fg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(240px circle at var(--gx) var(--gy),rgba(255,255,255,.16),transparent 60%)}
+.mt-badge{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:1px;padding:4px 12px;border-radius:99px;color:#fde68a;background:rgba(251,191,36,.14);border:1px solid rgba(251,191,36,.5)}.mt-f.ct .mt-badge{color:#a5f3fc;background:rgba(34,211,238,.13);border-color:rgba(34,211,238,.5)}.mt-badge svg{width:13px;height:13px}
+.mt-av{position:relative;display:block;flex:none;width:56px;height:56px;border-radius:50%;padding:2.5px;background:linear-gradient(135deg,#4ade80,#16a34a 60%,#14532d);box-shadow:0 3px 0 #14532d,0 8px 14px -6px rgba(0,0,0,.4)}
+.mt-av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;background:var(--card);border:2px solid var(--card)}
+.mt-av.big{width:104px;height:104px;margin:16px auto 12px;padding:3.5px;background:linear-gradient(135deg,#fde68a,#f59e0b 55%,#b45309);box-shadow:0 5px 0 #78350f,0 16px 24px -8px rgba(0,0,0,.6),0 0 0 6px rgba(255,255,255,.06)}.mt-f.ct .mt-av.big{background:linear-gradient(135deg,#a5f3fc,#22d3ee 55%,#0e7490);box-shadow:0 5px 0 #083344,0 16px 24px -8px rgba(0,0,0,.6),0 0 0 6px rgba(255,255,255,.06)}
+.mt-av.big img{border-color:#0b1f15}
+.mt-fn{position:relative;font-size:19px;font-weight:800;line-height:1.3}.mt-fr{position:relative;margin-top:2px;font-size:12.5px;color:#a7f3d0}.mt-f.ct .mt-fr{color:#a5f3fc}
+.mt-chip{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:12px;max-width:100%;font-size:11.5px;font-weight:600;color:#d1fae5;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);padding:5px 12px;border-radius:99px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-chip svg{width:13px;height:13px;flex:none}
+.mt-act{position:relative;display:flex;gap:10px;justify-content:center;margin-top:16px}
+.mt-k{flex:1;max-width:150px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 12px;border-radius:14px;font-size:13.5px;font-weight:800;text-decoration:none;color:#fff;transition:transform .12s,box-shadow .12s}.mt-k svg{width:16px;height:16px}
+.mt-k.wa{background:linear-gradient(180deg,#4ade80,#22c55e 55%,#16a34a);box-shadow:0 5px 0 #14532d,0 12px 16px -8px rgba(34,197,94,.7),inset 0 1px 0 rgba(255,255,255,.45)}
+.mt-k.hire{color:#451a03;background:linear-gradient(180deg,#fde68a,#fbbf24 55%,#f59e0b);box-shadow:0 5px 0 #92400e,0 12px 16px -8px rgba(245,158,11,.7),inset 0 1px 0 rgba(255,255,255,.6)}
+.mt-k:hover{transform:translateY(-2px)}.mt-k:active{transform:translateY(4px)}.mt-k.wa:active{box-shadow:0 1px 0 #14532d}.mt-k.hire:active{box-shadow:0 1px 0 #92400e}
+.mt-num{position:relative;margin-top:11px;font-size:12px;font-weight:700;letter-spacing:.4px;color:#bbf7d0;display:flex;gap:6px;align-items:center;justify-content:center}.mt-num svg{width:13px;height:13px}
+.mt-tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;padding:4px 16px 12px}
+.mt-t{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--border);box-shadow:0 5px 0 var(--border),0 14px 20px -14px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s;animation:mtIn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+.mt-t:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--border),0 20px 26px -14px rgba(0,0,0,.4)}.mt-t:active{transform:translateY(3px);box-shadow:0 2px 0 var(--border)}
+.mt-tb{min-width:0;flex:1}.mt-tb b{font-size:14.5px;line-height:1.35;display:block}.mt-tb div{margin-top:3px;font-size:11.5px;color:var(--dim);display:flex;gap:5px;align-items:flex-start;line-height:1.4}.mt-tb svg{width:13px;height:13px;color:var(--accent);flex:none;margin-top:1px}
+.mt-tm{display:flex;gap:5px;align-items:center;margin-top:3px;font-size:11px;color:var(--accent);word-break:break-all}.mt-tm svg{width:12px;height:12px;flex:none}
+.mt-ta{flex-basis:100%}.mt-ta .mt-num{color:var(--dim)}
+@keyframes mtIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.mt-f,.mt-t{animation:none}}
+.mt-f{display:flex;flex-direction:column;align-items:center;justify-content:center}.mt-chip,.mt-tm,.mt-k{text-decoration:none}
+
+/* Teacher কার্ডও Founder/CTO এর মতো ৩D (ভায়োলেট থিম, একটু ছোট যাতে অনেকগুলো সুন্দরভাবে ধরে) */
+.mt-fgrid.mt-tg{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.mt-f.te{padding:18px 14px 16px;border-color:rgba(196,181,253,.4);background:radial-gradient(120% 90% at 50% -10%,#5b21b6 0,#2e1065 58%,#150833 100%);box-shadow:0 8px 0 #1e0a46,0 22px 30px -16px rgba(124,58,237,.55),inset 0 1px 0 rgba(255,255,255,.14)}
+.mt-f.te .mt-badge{color:#ddd6fe;background:rgba(167,139,250,.16);border-color:rgba(167,139,250,.55)}
+.mt-f.te .mt-av.big{width:84px;height:84px;margin:14px auto 10px;background:linear-gradient(135deg,#f5d0fe,#c084fc 55%,#7e22ce);box-shadow:0 5px 0 #3b0764,0 14px 22px -8px rgba(0,0,0,.6),0 0 0 5px rgba(255,255,255,.06)}
+.mt-f.te .mt-av.big img{border-color:#1a0a3d}
+.mt-f.te .mt-fn{font-size:16px}.mt-f.te .mt-fr{color:#ddd6fe;font-size:12px;min-height:2.6em;display:flex;align-items:flex-start;justify-content:center;line-height:1.3;margin-top:4px}
+.mt-f.te{justify-content:flex-start}
+
+/* Portfolio লিংক (বাটনের নিচে) */
+.mt-pf{position:relative;display:inline-flex;align-items:center;gap:7px;margin-top:13px;padding:7px 16px;border-radius:99px;font-size:12.5px;font-weight:700;letter-spacing:.3px;color:#e0f2fe;text-decoration:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);box-shadow:0 3px 0 rgba(0,0,0,.35);transition:transform .12s,background .2s,box-shadow .12s}
+.mt-pf svg{width:14px;height:14px;flex:none}.mt-pf:hover{background:rgba(255,255,255,.16);transform:translateY(-2px)}.mt-pf:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}

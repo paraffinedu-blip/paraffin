@@ -77,7 +77,7 @@ async function init(){
  if(!pool)throw err;
  // দ্রুত cold start: schema/migration আগেই হয়ে গেলে (settings.schema_ver মিললে) ৪০+ query বাদ — শুধু ১টি query।
  // schema/migration কোড বদলালে SCHEMA_VER পাল্টে দাও, তাহলে একবার পুরো init চলবে।
- const SCHEMA_VER='2026-11-15-live-negmark';let fast=false;
+ const SCHEMA_VER='2026-11-16-mentor-contact';let fast=false;
  try{const[[sv]]=await pool.query("SELECT v FROM settings WHERE k='schema_ver'");fast=!!sv&&sv.v===SCHEMA_VER}catch(e){}
  if(!fast){
  await pool.query(SCHEMA);
@@ -95,7 +95,10 @@ async function init(){
  // users table: phone/email ekhon optional. Purono schema te email/phone NOT NULL thakle (jemon "Column 'email' cannot be null") NULL-able kore dei
  await fixUsers();
  await fixQuestions();
- // mentors.kind e 'cto' যোগ (পুরনো DB তে ENUM এ cto না থাকলে একবার বদলে দেয়)
+ // mentors এ WhatsApp নম্বর ও ওয়েবসাইট (Hire me) এর কলাম + CTO র নম্বর একবার বসানো
+  try{for(const[c,d]of[['whatsapp','VARCHAR(30)'],['website','VARCHAR(255)']]){const[[x]]=await pool.query("SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='mentors' AND COLUMN_NAME=?",[c]);if(!x.c)await pool.query('ALTER TABLE mentors ADD COLUMN '+c+' '+d+' NULL')}
+   const[[w]]=await pool.query("SELECT COUNT(*) c FROM settings WHERE k='seed_cto_wa'");if(!w.c){await pool.query("UPDATE mentors SET whatsapp='01933141533' WHERE kind='cto' AND (whatsapp IS NULL OR whatsapp='')");await pool.query("INSERT IGNORE INTO settings(k,v) VALUES('seed_cto_wa','1')")}}catch(e){console.error('migrate mentors contact',e.message)}
+  // mentors.kind e 'cto' যোগ (পুরনো DB তে ENUM এ cto না থাকলে একবার বদলে দেয়)
  try{const[[mk]]=await pool.query("SELECT COLUMN_TYPE t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='mentors' AND COLUMN_NAME='kind'");if(mk&&!/cto/i.test(mk.t||''))await pool.query("ALTER TABLE mentors MODIFY kind ENUM('founder','cto','teacher') NOT NULL")}catch(e){console.error('migrate mentors.kind',e.message)}
  try{const[[rc]]=await pool.query("SELECT COLUMN_TYPE t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME='role'");if(rc&&!/teacher/i.test(rc.t||''))await pool.query("ALTER TABLE users MODIFY role ENUM('student','admin','teacher') DEFAULT 'student'")}catch(e){console.error('migrate users.role',e.message)} // শিক্ষক রোল
  try{await pool.query('ALTER TABLE users ADD UNIQUE INDEX uq_users_email(email)')}catch(e){if(e.code!=='ER_DUP_KEYNAME')console.error('migrate email idx',e.message)}
