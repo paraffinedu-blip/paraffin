@@ -54,14 +54,8 @@ r.get('/backup/download',async(q,s)=>{try{const id=+q.query.id||0;let sql,when=n
  s.set({'Content-Type':'application/sql; charset=utf-8','Content-Disposition':'attachment; filename="'+name+'.sql"'});s.send(sql)}catch(e){console.error(e);s.status(500).json({error:fail(e)})}});
 // পরীক্ষার ফলাফল (শুধু student এর) — ?exam=ID দিলে ওই পরীক্ষার
 r.get('/results',h(async q=>{const ex=+q.query.exam||0;
- try{await require('./results').finalizeExpired(true)}catch(e){console.error('finalize',e.message)} // সময় শেষ হওয়া সবার ফল আগে জমা
- try{return await rows("SELECT r.id,r.created_at,r.exam_id,COALESCE(e.title,r.exam_title) exam,r.correct,r.wrong,r.skipped,r.total,r.marks,r.score,r.time_sec,u.id uid,u.pf_no,u.name,u.phone,u.email,u.category,u.exam_type,u.class_name,u.department FROM results r JOIN users u ON u.id=r.user_id LEFT JOIN exams e ON e.id=r.exam_id WHERE u.role IN('student','admin','teacher')"+(ex?' AND r.exam_id=?':'')+' ORDER BY r.id DESC LIMIT 5000',ex?[ex]:[])}
+ try{return await rows("SELECT r.id,r.created_at,r.exam_id,COALESCE(e.title,r.exam_title) exam,r.correct,r.wrong,r.skipped,r.total,r.marks,r.score,r.time_sec,u.id uid,u.pf_no,u.name,u.phone,u.email,u.category,u.exam_type,u.class_name,u.department FROM results r JOIN users u ON u.id=r.user_id LEFT JOIN exams e ON e.id=r.exam_id WHERE u.role='student'"+(ex?' AND r.exam_id=?':'')+' ORDER BY r.id DESC LIMIT 5000',ex?[ex]:[])}
  catch(e){if(e.code==='ER_BAD_FIELD_ERROR')return{error:'results টেবিলে নতুন column নেই — add_results_columns.sql চালাও'};throw e}}));
-// হালকা 'পরিবর্তন হয়েছে কিনা' চেক — admin ফলাফল পাতা প্রতি ~১০ সেকেন্ডে এটা ডাকে; বদলালে তবেই পুরো তালিকা আবার আনে (লাইভ আপডেট)
-r.get('/results/sig',h(async()=>{try{await require('./results').finalizeExpired()}catch(e){console.error('finalize',e.message)}
- const[[c]]=await db.query("SELECT COUNT(*) n,COALESCE(MAX(r.id),0) m FROM results r JOIN users u ON u.id=r.user_id WHERE u.role IN('student','admin','teacher')");let act=0;
- try{const[[a]]=await db.query('SELECT COUNT(*) c FROM live_attempts WHERE submitted=0 AND ends_ms>?',[Date.now()]);act=+a.c}catch(e){}
- return{n:+c.n,m:+c.m,active:act}}));
 r.delete('/results/:id',h(async q=>{await db.query('DELETE FROM results WHERE id=?',[+q.params.id]);return{ok:true}}));
 // শিক্ষার্থী ব্যান / আনব্যান (শুধু student; admin কে না)
 r.post('/users/:id/ban',h(async q=>{const id=+q.params.id,ban=q.body&&q.body.banned?1:0;const[[u]]=await db.query('SELECT id,role FROM users WHERE id=?',[id]);
@@ -98,20 +92,15 @@ const negOf=b=>[0.25,0.5].includes(+b.neg_mark)?+b.neg_mark:0; // নেগে�
 const liveOf=b=>{const on=b.is_live?1:0,st=Number(b.live_start)||null,en=Number(b.live_end)||null;if(on&&st&&en&&en<=st)throw new Error('Live শেষের সময় শুরুর সময়ের পরে দাও');return[on,on?st:null,on?en:null]};
 r.post('/exams',h(async q=>{const b=q.body,[x]=await db.query('INSERT INTO exams(title,sub,year,duration_min,is_live,live_start,live_end,category,neg_mark) VALUES(?,?,?,?,?,?,?,?,?)',[b.title,b.sub,b.year,+b.duration_min||30,...liveOf(b),catStr(b),negOf(b)]);
  const n=Array.isArray(b.question_ids)?await saveExamQs(x.insertId,b.question_ids):0;return{ok:true,id:x.insertId,questions:n}}));
-// পরীক্ষার প্রশ্ন + সঠিক উত্তর + ব্যাখ্যা (Answer Sheet ডাউনলোডের জন্য)
-r.get('/exams/:id/sheet',h(async q=>{const[e]=await rows('SELECT id,title,sub,year,duration_min,is_live,live_start,live_end,neg_mark FROM exams WHERE id=?',[q.params.id]);if(!e)throw new Error('পরীক্ষা পাওয়া যায়নি');
- const qs=await rows('SELECT qn.* FROM exam_questions eq JOIN questions qn ON qn.id=eq.question_id WHERE eq.exam_id=? ORDER BY eq.sort_order,eq.question_id',[q.params.id]);if(!qs.length)throw new Error('এই পরীক্ষায় কোনো প্রশ্ন যুক্ত নেই');
- const al=x=>{const l=String(x.answers||'').split(',').map(s=>s.trim()).filter(s=>s!=='').map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=4);return l.length>1?[...new Set(l)].sort((a,b)=>a-b):[+x.answer]};
- return{exam:e,questions:qs.map(x=>({id:x.id,subject:x.subject,chapter:x.chapter,q:x.question,options:[x.option_a,x.option_b,x.option_c,x.option_d].concat(x.option_e?[x.option_e]:[]),answers:al(x),exp:x.explanation||'',image:x.image_url||''}))}}));
 r.get('/exams/:id/questions',h(async q=>(await rows('SELECT question_id FROM exam_questions WHERE exam_id=? ORDER BY sort_order,question_id',[q.params.id])).map(x=>x.question_id)));
 r.get('/reports',h(async q=>{const l=await rows('SELECT r.id,r.text,r.image,r.created_at,u.name,u.phone,q.question FROM reports r LEFT JOIN users u ON u.id=r.user_id LEFT JOIN questions q ON q.id=r.question_id ORDER BY r.id DESC LIMIT 200');return q.user.role==='admin'?l:l.map(x=>({...x,phone:''}))}));
 ['notices','courses','exams','reports','mentors'].forEach(del);
 
 // ---- Mentors: add / edit / remove ----
-const mBody=b=>{const name=String(b.name||'').trim(),kind=['founder','cto'].includes(b.kind)?b.kind:'teacher';if(!name)throw new Error('নাম দাও');return[name.slice(0,100),kind,String(b.role||'').trim().slice(0,120)||null,String(b.email||'').trim().slice(0,120)||null,(/^(https?:\/\/|img\/|\/)/i.test(String(b.photo_url||'').trim())?String(b.photo_url).trim().slice(0,255):null),String(b.whatsapp||'').replace(/[^\d+]/g,'').slice(0,20)||null,(w=>w?(/^https?:\/\//i.test(w)?w:'https://'+w).slice(0,255):null)(String(b.website||'').trim())]};
+const mBody=b=>{const name=String(b.name||'').trim(),kind=['founder','cto'].includes(b.kind)?b.kind:'teacher';if(!name)throw new Error('নাম দাও');return[name.slice(0,100),kind,String(b.role||'').trim().slice(0,120)||null,String(b.email||'').trim().slice(0,120)||null,(/^(https?:\/\/|img\/|\/)/i.test(String(b.photo_url||'').trim())?String(b.photo_url).trim().slice(0,255):null)]};
 r.get('/mentors',h(()=>rows("SELECT * FROM mentors ORDER BY FIELD(kind,'founder','cto','teacher'),id")));
-r.post('/mentors',h(async q=>{await db.query('INSERT INTO mentors(name,kind,role,email,photo_url,whatsapp,website) VALUES(?,?,?,?,?,?,?)',mBody(q.body));return{ok:true}}));
-r.put('/mentors/:id',h(async q=>{await db.query('UPDATE mentors SET name=?,kind=?,role=?,email=?,photo_url=?,whatsapp=?,website=? WHERE id=?',[...mBody(q.body),q.params.id]);return{ok:true}}));
+r.post('/mentors',h(async q=>{await db.query('INSERT INTO mentors(name,kind,role,email,photo_url) VALUES(?,?,?,?,?)',mBody(q.body));return{ok:true}}));
+r.put('/mentors/:id',h(async q=>{await db.query('UPDATE mentors SET name=?,kind=?,role=?,email=?,photo_url=? WHERE id=?',[...mBody(q.body),q.params.id]);return{ok:true}}));
 // ---- Course lessons (title + link). 'শিরোনাম | লিংক' লাইন ধরে একসাথেও যোগ করা যায় ----
 const syncLessons=async cid=>{const n=(await rows('SELECT COUNT(*) c FROM course_lessons WHERE course_id=?',[cid]))[0].c;if(n)await db.query('UPDATE courses SET lessons=? WHERE id=?',[n,cid])};
 r.get('/courses/:id/lessons',h(q=>rows('SELECT id,title,url FROM course_lessons WHERE course_id=? ORDER BY sort_order,id',[q.params.id])));
