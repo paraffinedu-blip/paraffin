@@ -31,3 +31,5 @@ Note: .env er ADMIN_PHONE/ADMIN_PASSWORD wala "env admin" (id=0) er result save 
 Hire me link: Admin -> মেন্টর -> Ruhul Amin -> "ওয়েবসাইট লিংক" e tomar site er link dile oi link e jabe; na dile WhatsApp e message jabe.
 - Update 5: Teacher card gulo-o Founder/CTO er moto 3D (violet theme) — app.js feat(), style.css .mt-f.te
 - Update 6: CTO card theke number soriye 'Portfolio ↗' link (website field theke) — app.js acts(), style.css .mt-pf
+- Update 7: Exam page shob 3D — tabs, Live card, Join Now, empty state, Upcoming, Previous list, mode modal (app.js exam()/liveBtn, style.css .ex3/.lvx/.lv3/.lvempty/.ex3r)
+- Update 8: Preparation e প্রথম/দ্বিতীয় পত্র alada card er bodole ekta subject card (রসায়ন) er bhitore '১ম পত্র / ২য় পত্র' (accordion). subjPaper/subjBase e normalize('NFC') — DB er 'য়' (U+09DF) regex e match korto na (app.js qbankView, sgT; style.css .sjg*)

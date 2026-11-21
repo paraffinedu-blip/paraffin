@@ -7,7 +7,7 @@ const gc=(p,table,order)=>r.get(p,async(q,s)=>{try{const w=catWhere(q),key='g|'+
 gc('/courses','courses','ORDER BY sort_order,id');gc('/books','books','ORDER BY id DESC');
 r.post('/books',auth,admin,async(q,s)=>{try{if(!String(q.body.title||'').trim()||!okUrl(q.body.file_url))return s.status(400).json({error:'শিরোনাম ও সঠিক লিংক (https://...) দাও'});try{await db.query('INSERT INTO books(title,file_url,folder,category) VALUES(?,?,?,?)',[q.body.title,q.body.file_url,(q.body.folder||'').trim(),catStr(q.body)])}catch(e){if(e.code!=='ER_BAD_FIELD_ERROR')throw e;await db.query('INSERT INTO books(title,file_url) VALUES(?,?)',[q.body.title,q.body.file_url])}s.json({ok:true})}catch(e){E(s,e)}});
 r.delete('/books/:id',auth,admin,async(q,s)=>{try{await db.query('DELETE FROM books WHERE id=?',[q.params.id]);s.json({ok:true})}catch(e){E(s,e)}});
-g('/mentors',"SELECT id,name,kind,role,email,photo_url FROM mentors ORDER BY FIELD(kind,'founder','cto','teacher'),id");
+g('/mentors',"SELECT id,name,kind,role,email,photo_url,whatsapp,website FROM mentors ORDER BY FIELD(kind,'founder','cto','teacher'),id");
 // course lessons: title sobai dekhe, link (url) shudhu jara kinechhe (approved payment) / free course / admin
 r.get('/courses/:id/lessons',optional,async(q,s)=>{try{const u=q.user||null;
  const[[c]]=await db.query('SELECT id,is_free FROM courses WHERE id=?',[q.params.id]);if(!c)return s.status(404).json({error:'কোর্স পাওয়া যায়নি'});
@@ -17,7 +17,8 @@ r.get('/courses/:id/lessons',optional,async(q,s)=>{try{const u=q.user||null;
 // ---- exams (live_state server er ghori diye hisab hoy: live / upcoming / ended / '') ----
 const liveState=(e,now)=>{if(!e.is_live)return '';const a=Number(e.live_start)||0,b=Number(e.live_end)||0;return a&&now<a?'upcoming':(b&&now>b?'ended':'live')};
 r.get('/exams',async(q,s)=>{try{const l=await cache.get('exams',15,async()=>(await db.query('SELECT e.*,(SELECT COUNT(*) FROM exam_questions x WHERE x.exam_id=e.id) AS q_count FROM exams e ORDER BY e.id'))[0]),now=Date.now();
- s.json(l.filter(e=>visible(e,q.query.category)).map(e=>({...e,categories:csv(e.category),live_start:Number(e.live_start)||null,live_end:Number(e.live_end)||null,live_state:liveState(e,now)})))}catch(e){E(s,e)}});
+ const fid=+q.query.id||0; // শেয়ার করা লাইভ লিংক (?live=ID): ক্যাটাগরি যা-ই হোক, ওই পরীক্ষাটা সবাই দেখতে পারবে
+ s.json(l.filter(e=>visible(e,q.query.category)||(fid&&e.id===fid&&e.is_live)).map(e=>({...e,categories:csv(e.category),live_start:Number(e.live_start)||null,live_end:Number(e.live_end)||null,live_state:liveState(e,now)})))}catch(e){E(s,e)}});
 // ---- ekta exam er question (admin je gulo bachhe diyechhe), serial onujayi ----
 r.get('/exams/:id/questions',optional,async(q,s)=>{try{if(!q.user)return s.status(401).json({error:'পরীক্ষা দিতে সাইন ইন / সাইন আপ করুন'});const[[ex]]=await db.query('SELECT is_live,live_start,live_end FROM exams WHERE id=?',[q.params.id]);if(!ex)return s.status(404).json({error:'পরীক্ষা পাওয়া যায়নি'});
  if(liveState(ex,Date.now())==='upcoming')return s.status(403).json({error:'এই লাইভ পরীক্ষা এখনো শুরু হয়নি'});

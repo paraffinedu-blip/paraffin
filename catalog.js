@@ -49,8 +49,7 @@ const UNI=['MAT','DAT','DU','JU','RU','CU','KU','IU','JnU','BU','CoU','SUST','JU
 const UNI_RE=new RegExp('^[\\[\\(\\s]*('+UNI.join('|')+')(?![A-Za-z])','i'),UNI_MAP=Object.fromEntries(UNI.map(u=>[u.toLowerCase(),u])),BN_UNI={'রাবি':'RU','ঢাবি':'DU','জাবি':'JU','চবি':'CU','ইবি':'IU','জবি':'JnU','কুবি':'CoU','গুচ্ছ':'GST'};
 const uniOf=s=>{s=String(s||'');let m=s.match(UNI_RE);if(m)return UNI_MAP[m[1].toLowerCase()];m=s.replace(/^[\[\(\s]+/,'').match(/^(রাবি|ঢাবি|জাবি|চবি|ইবি|জবি|কুবি|গুচ্ছ)/);return m?BN_UNI[m[1]]:''};
 // কমা দিয়ে ভাঙা টুকরো ("(A)", "Even):", "ঢাকা]", "]") নিজে প্রতিষ্ঠান না — আগের প্রতিষ্ঠানের ভেতরে ঢোকে
-// শুধু যতিচিহ্ন/চিহ্ন/ফাঁকা হলেই 'টুকরো' — আগে \W ছিল, যা বাংলা অক্ষরকেও 'শব্দ নয়' ধরত, ফলে শুধু-বাংলা প্রতিষ্ঠান (যেমন "অনুশীলনী - কবীর স্যার") মুছে যেত
-const FRAG=s=>/^[\s\p{P}\p{S}_]*$/u.test(s)||/^\s*\(/.test(s)||((s.match(/\)/g)||[]).length>(s.match(/\(/g)||[]).length)||((s.match(/\]/g)||[]).length>(s.match(/\[/g)||[]).length);
+const FRAG=s=>/^\s*[\(\)\]\W_]*$/.test(s)||/^\s*\(/.test(s)||((s.match(/\)/g)||[]).length>(s.match(/\(/g)||[]).length)||((s.match(/\]/g)||[]).length>(s.match(/\[/g)||[]).length);
 const balance=s=>{const o=(s.match(/\(/g)||[]).length,c=(s.match(/\)/g)||[]).length;return o>c?s+')'.repeat(o-c):s};
 const ikey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]/g,'');
 function cleanSrc(list){const out=[];let last=null;

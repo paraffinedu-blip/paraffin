@@ -23,10 +23,37 @@ async function record(u,ex,eid,ans,negIn,tIn){
  require('../activity').log(u.id,'exam_submit',{screen:'exam',ref:eid,label:ex.title,meta:{c,w,sk,marks,t}});
  return{correct:c,wrong:w,skipped:sk,marks}}
 const getEx=async eid=>(await db.query('SELECT id,title,is_live,live_start,live_end,duration_min,neg_mark FROM exams WHERE id=?',[eid]))[0][0];
+
+// ---- সময় শেষ হয়ে গেছে কিন্তু জমা হয়নি এমন লাইভ চেষ্টাগুলো নিজে থেকেই ফলাফলে তোলা ----
+// আগে: শিক্ষার্থী সময় শেষের পর অ্যাপ বন্ধ করে দিলে / নেট চলে গেলে তার সেভ করা উত্তর live_attempts এ পড়ে থাকত, results এ যেত না
+// (শুধু সে নিজে আবার ঢুকলে ফল হতো)। এখন admin ফলাফল পাতা / শিক্ষার্থীর পাতা খুললেই বাকি সবার ফল সার্ভার নিজে জমা করে নেয়।
+let _finAt=0,_finP=null;
+function finalizeExpired(force){
+ if(_finP)return _finP;
+ if(!force&&Date.now()-_finAt<8000)return Promise.resolve(0);
+ _finAt=Date.now();
+ _finP=(async()=>{let n=0;try{
+  const now=Date.now();
+  const[rows]=await liveQ("SELECT a.user_id,a.exam_id,a.started_ms,a.ends_ms,a.answers,a.submitted FROM live_attempts a JOIN users u ON u.id=a.user_id JOIN exams e ON e.id=a.exam_id AND e.is_live=1 WHERE (a.submitted=0 AND a.ends_ms+?<?) OR (a.submitted=1 AND a.ends_ms+?<? AND a.answers IS NOT NULL AND a.answers NOT IN('','[]') AND NOT EXISTS(SELECT 1 FROM results r WHERE r.user_id=a.user_id AND r.exam_id=a.exam_id)) LIMIT 300",[LIVE_GRACE,now,LIVE_GRACE,now]);
+  for(const a of rows){let claimed=false;
+   try{
+    const saved=parseAns(a.answers);
+    if(!a.submitted){const[x]=await liveQ('UPDATE live_attempts SET submitted=1 WHERE user_id=? AND exam_id=? AND submitted=0',[a.user_id,a.exam_id]);if(!x.affectedRows)continue;claimed=true}
+    if(!saved.length)continue;
+    const[have]=await db.query('SELECT id FROM results WHERE user_id=? AND exam_id=? AND created_at>=FROM_UNIXTIME(?) LIMIT 1',[a.user_id,a.exam_id,Math.floor((+a.started_ms-5000)/1000)]);
+    if(have.length)continue;
+    const ex=await getEx(a.exam_id);if(!ex)continue;
+    const secs=Math.max(0,Math.round((+a.ends_ms-+a.started_ms)/1000));
+    const o=await record({id:a.user_id},ex,a.exam_id,saved,0,secs);if(o&&!o.dup)n++;
+   }catch(e){console.error('finalizeExpired',a.user_id,a.exam_id,e.message);if(claimed)try{await liveQ('UPDATE live_attempts SET submitted=0 WHERE user_id=? AND exam_id=?',[a.user_id,a.exam_id])}catch(_){}}}
+ }catch(e){console.error('finalizeExpired',e.message)}
+ return n})().finally(()=>{_finP=null});
+ return _finP}
+r.finalizeExpired=finalizeExpired;
 const DONE_MSG='তুমি এই লাইভ পরীক্ষা ইতোমধ্যে দিয়েছ — লাইভ পরীক্ষা একবারই দেওয়া যায়। পরীক্ষা শেষ হলে Previous Exam থেকে উত্তর দেখতে পারবে।';
 // লাইভ পরীক্ষা শুরু / আবার ঢোকা: প্রথমবার হলে সময় শুরু হয়; আগে শুরু করে থাকলে বাকি সময় থেকেই চলে
 r.post('/live/start',auth,limit('livestart',40,60000),async(q,s)=>{try{
- const u=q.user;if(!u)return s.status(401).json({error:'লাইভ পরীক্ষা দিতে লগইন করো'});const uid=u.id||0,stud=uid>0&&u.role==='student';
+ const u=q.user;if(!u)return s.status(401).json({error:'লাইভ পরীক্ষা দিতে লগইন করো'});const uid=u.id||0,stud=uid>0;
  const eid=+(q.body&&q.body.exam_id);const ex=eid&&await getEx(eid);if(!ex)return s.status(404).json({error:'পরীক্ষা পাওয়া যায়নি'});
  const now=Date.now(),st=liveState(ex,now);if(!ex.is_live)return s.json({ok:true,practice:true});
  let at=await getAt(uid,eid);
@@ -50,14 +77,14 @@ r.post('/live/progress',auth,limit('liveprog',180,60000),async(q,s)=>{try{
  const a=normAns(q.body.answers);if(!a.length)return s.json({ok:true});
  await liveQ('UPDATE live_attempts SET answers=? WHERE user_id=? AND exam_id=? AND submitted=0 AND ends_ms+?>?',[JSON.stringify(a),u.id||0,eid,LIVE_GRACE,Date.now()]);s.json({ok:true})}catch(e){console.error(e);s.status(500).json({error:fail(e)})}});
 // এই ব্যবহারকারীর লাইভ পরীক্ষার অবস্থা: {examId:{s:জমা দিয়েছে(1/0), e:শেষ হওয়ার সময়}} — Exam পেজে Join Now এর বদলে "দেওয়া হয়ে গেছে" দেখাতে
-r.get('/live/mine',auth,async(q,s)=>{try{const u=q.user;if(!u)return s.json({});const uid=u.id||0,out={};
+r.get('/live/mine',auth,async(q,s)=>{try{const u=q.user;if(!u)return s.json({});await finalizeExpired();const uid=u.id||0,out={};
  (await liveQ('SELECT exam_id,submitted,ends_ms FROM live_attempts WHERE user_id=?',[uid]))[0].forEach(x=>{out[x.exam_id]={s:x.submitted?1:0,e:+x.ends_ms}});
- if(uid>0&&u.role==='student'){const[ex]=await db.query('SELECT id,live_start,live_end,is_live FROM exams WHERE is_live=1'),now=Date.now();
+ if(uid>0){const[ex]=await db.query('SELECT id,live_start,live_end,is_live FROM exams WHERE is_live=1'),now=Date.now();
   for(const e of ex){if(out[e.id]||liveState(e,now)!=='live')continue;const[[d]]=await db.query('SELECT id FROM results WHERE user_id=? AND exam_id=? AND created_at>=FROM_UNIXTIME(?) LIMIT 1',[uid,e.id,Math.floor((+e.live_start||0)/1000)]);if(d)out[e.id]={s:1,e:0}}}
  s.json(out)}catch(e){console.error(e);s.status(500).json({error:fail(e)})}});
 // শিক্ষার্থী পরীক্ষা শেষ করলে ফল সেভ। উত্তর সার্ভারে আবার মিলিয়ে দেখা হয় (ক্লায়েন্টের পাঠানো নম্বর বিশ্বাস করা হয় না)
 r.post('/',auth,async(q,s)=>{try{
- const u=q.user;if(!u)return s.json({ok:false,skipped:true});const uid=u.id||0,stud=uid>0&&u.role==='student';
+ const u=q.user;if(!u)return s.json({ok:false,skipped:true});const uid=u.id||0,stud=uid>0;
  const b=q.body||{},eid=+b.exam_id;let ans=Array.isArray(b.answers)?b.answers.slice(0,600):[],tIn=b.time_sec;
  if(!eid||!ans.length)return s.status(400).json({error:'bad request'});
  const ex=await getEx(eid);if(!ex)return s.status(404).json({error:'পরীক্ষা পাওয়া যায়নি'});
@@ -103,7 +130,7 @@ r.post('/answers',auth,limit('uans',60,60000),async(q,s)=>{try{const u=q.user;if
 r.get('/my-questions',auth,async(q,s)=>{try{const u=q.user;if(!u)return s.json([]);
  const[rows]=await uaQ('SELECT question_id id,correct ok,sel,UNIX_TIMESTAMP(t)*1000 t FROM user_answers WHERE user_id=? ORDER BY t DESC,question_id DESC LIMIT 600',[u.id||0]);
  s.json(rows.map(x=>({id:x.id,ok:x.ok?1:0,sel:x.sel,t:+x.t})))}catch(e){console.error(e);s.status(500).json({error:fail(e)})}});
-r.get('/history',auth,async(q,s)=>{try{const u=q.user;if(!u||!u.id)return s.json([]);let rows;
+r.get('/history',auth,async(q,s)=>{try{const u=q.user;if(!u||!u.id)return s.json([]);await finalizeExpired();let rows;
  try{[rows]=await db.query('SELECT id,exam_id,exam_title,correct,wrong,skipped,marks,total,time_sec,created_at,(answers IS NOT NULL) has FROM results WHERE user_id=? ORDER BY id DESC LIMIT 100',[u.id])}
  catch(e){if(e.code!=='ER_BAD_FIELD_ERROR')throw e;[rows]=await db.query('SELECT id,exam_id,exam_title,correct,wrong,skipped,marks,total,time_sec,created_at,0 has FROM results WHERE user_id=? ORDER BY id DESC LIMIT 100',[u.id])}
  s.json(rows)}catch(e){console.error(e);s.status(500).json({error:fail(e)})}});

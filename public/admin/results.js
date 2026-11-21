@@ -41,13 +41,22 @@ window.exportResults=()=>{const g=(window._rg||[]).find(x=>x.key===String(window
 window.exportResultsAll=()=>dl(window._rg||[],'Paraffin_Result_all_exams');
 window.resultExam=v=>{window._rx=String(v);FILTER='';view()};
 
-VIEWS.results=async()=>{const l=await api('admin/results');if(l&&l.error)throw new Error(l.error);
+// ---- লাইভ আপডেট: ফলাফল পাতা খোলা থাকলে প্রতি ১০ সেকেন্ডে নতুন জমা হওয়া ফল নিজে থেকে দেখায় (রিফ্রেশ লাগে না) ----
+let SIG=null;
+const paintLive=a=>{const el=document.getElementById('lvstat');if(el)el.innerHTML='<span style="color:#dc2626">●</span> লাইভ আপডেট চালু'+(a?' · <b>'+a+'</b> জন এখন পরীক্ষা দিচ্ছে':'')};
+async function pollResults(){if(V!=='results'||document.hidden||!T||window._rpBusy)return;window._rpBusy=1;
+ try{const d=await api('admin/results/sig');if(!d||d.error)return;paintLive(d.active);const sig=d.n+'-'+d.m;
+  if(SIG!==null&&sig!==SIG){const a=document.activeElement;if(a&&a.classList&&a.classList.contains('search')&&a.value)return; // সার্চে টাইপ করছে — বিরক্ত করব না
+   await VIEWS.results();toast('🔄 নতুন ফলাফল এসেছে')}}finally{window._rpBusy=0}}
+if(!window._rpTimer){window._rpTimer=setInterval(pollResults,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollResults()})}
+window.refreshResults=async()=>{toast('রিফ্রেশ হচ্ছে…');await VIEWS.results()};
+VIEWS.results=async()=>{const[l,sg]=await Promise.all([api('admin/results'),api('admin/results/sig')]);if(l&&l.error)throw new Error(l.error);SIG=sg&&!sg.error?sg.n+'-'+sg.m:null;
  const G=window._rg=rankAll(Array.isArray(l)?l:[]);
  if(!G.length)return shell('ফলাফল','<div class="panel"><div class="empty">এখনো কোনো শিক্ষার্থী পরীক্ষা দেয়নি। কেউ পরীক্ষা শেষ করলেই এখানে র‍্যাঙ্কসহ দেখাবে।</div></div>');
  let g=G.find(x=>x.key===String(window._rx));if(!g){g=G[0];window._rx=g.key}
  const q=FILTER.toLowerCase(),f=g.list.filter(x=>!q||(x.name+x.id).toLowerCase().includes(q)),medal=['🥇','🥈','🥉'],tot=[...new Set(g.list.map(x=>x.total))];
  const rows=f.map(x=>`<tr><td style="text-align:center;font-weight:700">${x.rank<=3?medal[x.rank-1]+' ':''}${x.rank}</td><td><b>${esc(x.name)}</b></td><td>${esc(x.id)}</td><td style="text-align:center"><b>${x.score}</b> <span style="color:var(--dim)">/ ${x.total}</span></td></tr>`);
- shell('ফলাফল',`<div class="panel"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>${esc(g.title)} <small style="color:var(--dim);font-weight:400">· ${g.list.length} জন${tot.length===1?' · পূর্ণ নম্বর '+tot[0]:''}</small></span><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select class="in" style="width:auto;min-height:0" onchange="resultExam(this.value)">${G.map(x=>`<option value="${esc(x.key)}" ${x.key===g.key?'selected':''}>${esc(x.title)} (${x.list.length})</option>`).join('')}</select><input class="in search" placeholder="নাম বা ID..." value="${esc(FILTER)}" oninput="FILTER=this.value;clearTimeout(window._t);window._t=setTimeout(view,300)"><button class="btn" onclick="exportResults()">📥 Excel</button>${G.length>1?'<button class="btn sm" onclick="exportResultsAll()">📥 সব পরীক্ষা</button>':''}</span></h3>
- ${table(['র‍্যাঙ্ক','নাম','ID','স্কোর'],rows)}<p class="dim" style="margin-top:8px;font-size:13px">একজন একাধিকবার দিলে তার সেরা স্কোরটি ধরা হয় (নম্বর সমান হলে কম সময় আগে)।</p></div>`)};
+ shell('ফলাফল',`<div class="panel"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>${esc(g.title)} <small style="color:var(--dim);font-weight:400">· ${g.list.length} জন${tot.length===1?' · পূর্ণ নম্বর '+tot[0]:''}</small></span><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select class="in" style="width:auto;min-height:0" onchange="resultExam(this.value)">${G.map(x=>`<option value="${esc(x.key)}" ${x.key===g.key?'selected':''}>${esc(x.title)} (${x.list.length})</option>`).join('')}</select><input class="in search" placeholder="নাম বা ID..." value="${esc(FILTER)}" oninput="FILTER=this.value;clearTimeout(window._t);window._t=setTimeout(view,300)"><button class="btn" onclick="exportResults()">📥 Excel</button><button class="btn sm" onclick="refreshResults()">🔄</button>${G.length>1?'<button class="btn sm" onclick="exportResultsAll()">📥 সব পরীক্ষা</button>':''}</span></h3>
+ ${table(['র‍্যাঙ্ক','নাম','ID','স্কোর'],rows)}<p class="dim" style="margin-top:8px;font-size:13px">একজন একাধিকবার দিলে তার সেরা স্কোরটি ধরা হয় (নম্বর সমান হলে কম সময় আগে)।</p><p class="dim" id="lvstat" style="margin-top:4px;font-size:13px"><span style="color:#dc2626">●</span> লাইভ আপডেট চালু</p></div>`)};
 window.__buildResultsWorkbook=buildWorkbook;window.__rankAll=rankAll;
 })();
