@@ -127,11 +127,23 @@ r.delete('/avatar',auth,async(q,s)=>{try{if(q.user.id)await db.query('UPDATE use
 // -> student কোড + নতুন পাসওয়ার্ড দিয়ে রিসেট করে। কোড শুধু hash করে DB তে থাকে, ৫ বার ভুল হলে কোড বাতিল।
 let rsReady;const rsInit=()=>rsReady||(rsReady=db.query('CREATE TABLE IF NOT EXISTS password_resets(user_id INT PRIMARY KEY, requested_at DATETIME NOT NULL, code_hash VARCHAR(100) NULL, expires_at DATETIME NULL, attempts INT DEFAULT 0) CHARACTER SET utf8mb4').catch(e=>{rsReady=null;throw e}));
 const findUser=async raw=>{raw=String(raw||'').trim();if(!raw)return null;const isMail=raw.includes('@');const[[u]]=isMail?await db.query('SELECT id,role FROM users WHERE email=?',[raw.toLowerCase()]):await db.query('SELECT id,role FROM users WHERE phone IN(?,?)',[normPhone(raw),raw]);return u||null};
+// ইমেইল OTP: শিক্ষার্থীর একাউন্টে Gmail থাকলে ৬ সংখ্যার কোড সরাসরি সেই ইমেইলে যায় (১০ মিনিট valid, ৬০ সেকেন্ডের আগে আবার পাঠানো যায় না)।
+// ইমেইল না থাকলে / মেইল সেটআপ না থাকলে আগের মতো অ্যাডমিনের কাছে রিকোয়েস্ট যায়। কোড hash করে DB তে থাকে; ৫ বার ভুল হলে বাতিল।
+const maskMail=e=>{const[a,b]=String(e).split('@');return a.slice(0,2)+'*'.repeat(Math.max(2,Math.min(6,a.length-2)))+'@'+b};
 r.post('/forgot',limit('forgot',6,900000),async(q,s)=>{try{await rsInit();const u=await findUser(q.body.id);
  // user আছে কি নেই — বাইরে থেকে বোঝা যাবে না (একই উত্তর)
- if(u&&u.role==='student')await db.query('INSERT INTO password_resets(user_id,requested_at,code_hash,expires_at,attempts) VALUES(?,NOW(),NULL,NULL,0) ON DUPLICATE KEY UPDATE requested_at=IF(code_hash IS NULL OR expires_at<NOW(),NOW(),requested_at)',[u.id]);
- let phone='';try{const[[x]]=await db.query("SELECT v FROM settings WHERE k='support_phone'");phone=x?x.v:''}catch(e){}
- s.json({ok:true,phone})}catch(e){console.error(e);s.status(500).json({error:fail(e)})}});
+ let phone='',mailed=false,masked='',wait=0;try{const[[x]]=await db.query("SELECT v FROM settings WHERE k='support_phone'");phone=x?x.v:''}catch(e){}
+ if(u&&u.role==='student'){
+  const mailer=require('../mailer'),[[us]]=await db.query('SELECT name,email FROM users WHERE id=?',[u.id]),em=String((us&&us.email)||'').trim();
+  if(em&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)&&mailer.enabled()){
+   const[[old]]=await db.query('SELECT TIMESTAMPDIFF(SECOND,requested_at,NOW()) ago,code_hash,expires_at>NOW() live FROM password_resets WHERE user_id=?',[u.id]);
+   if(old&&old.code_hash&&old.live&&old.ago<60){mailed=true;masked=maskMail(em);wait=60-old.ago}
+   else{const code=String(crypto.randomInt(0,1000000)).padStart(6,'0');
+    await db.query('INSERT INTO password_resets(user_id,requested_at,code_hash,expires_at,attempts) VALUES(?,NOW(),?,DATE_ADD(NOW(),INTERVAL 10 MINUTE),0) ON DUPLICATE KEY UPDATE requested_at=NOW(),code_hash=VALUES(code_hash),expires_at=VALUES(expires_at),attempts=0',[u.id,await bcrypt.hash(code,8)]);
+    try{await mailer.sendOtp(em,code,us.name,10);mailed=true;masked=maskMail(em);wait=60}
+    catch(e){console.error('[mail] OTP পাঠানো যায়নি:',e.message);await db.query('UPDATE password_resets SET code_hash=NULL,expires_at=NULL WHERE user_id=?',[u.id])}}}
+  if(!mailed)await db.query('INSERT INTO password_resets(user_id,requested_at,code_hash,expires_at,attempts) VALUES(?,NOW(),NULL,NULL,0) ON DUPLICATE KEY UPDATE requested_at=IF(code_hash IS NULL OR expires_at<NOW(),NOW(),requested_at)',[u.id])}
+ s.json({ok:true,phone,mailed,masked,wait})}catch(e){console.error(e);s.status(500).json({error:fail(e)})}});
 r.post('/reset',limit('reset',15,900000),async(q,s)=>{try{await rsInit();const code=String(q.body.code||'').replace(/\D/g,''),pw=String(q.body.password||'');
  if(!code||code.length!==6)return s.status(400).json({error:'৬ সংখ্যার কোড দাও'});
  if(pw.length<MINPW||pw.length>72)return s.status(400).json({error:'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও'});

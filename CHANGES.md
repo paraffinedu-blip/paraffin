@@ -39,3 +39,10 @@ Hire me link: Admin -> মেন্টর -> Ruhul Amin -> "ওয়েবস�
 - public/js/app.js : submitHid()/liveHidHTML() — jomar por score + somoy + "উত্তর লুকানো" card; msExam/openExam(read) e live cholar somoy guard; saveResult(want)/sendResJ
 - public/admin/results.js : "সময় লেগেছে" column (table + Excel + CSV)
 - public/css/style.css : .lvr*
+
+## Update 10 — Password vule gele Gmail e OTP
+- mailer.js (notun) : Gmail SMTP (nodemailer) diye OTP mail
+- package.json / package-lock.json : nodemailer add -> server e `npm install` dite hobe
+- routes/auth.js : /forgot — account e email thakle 6 digit code mail e jay (10 min valid, 60 sec resend cooldown); email na thakle / mail setup na thakle ager moto admin request. /reset unchanged
+- public/js/app.js + style.css : forgot screen — "কোড পাঠানো হয়েছে" card, resend countdown
+- .env.example : SMTP_USER / SMTP_PASS (Gmail App Password) setup steps

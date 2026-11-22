@@ -813,3 +813,9 @@ button,a,.opt,.tile,.cls,.tabb,.pill{touch-action:manipulation}
 .lvr-n{position:relative;margin-top:10px;font-size:12px;color:#fecaca}
 .lvr-lock{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:20px;color:#451a03;background:linear-gradient(180deg,#fef3c7,#fde68a);border:1px solid #f59e0b;box-shadow:0 6px 0 #d97706,0 16px 20px -12px rgba(217,119,6,.6)}.lvr-lock b{font-size:14px}.lvr-lock .dim{color:#78350f;margin-top:3px;line-height:1.55}
 .lvr-li{flex:none;width:42px;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(180deg,#fbbf24,#d97706);box-shadow:0 4px 0 #92400e,inset 0 1px 0 rgba(255,255,255,.5)}.lvr-li svg{width:20px;height:20px}
+
+/* পাসওয়ার্ড ভুলে গেলে: ইমেইল OTP পাঠানো হয়েছে কার্ড */
+.fgm{display:flex;gap:12px;align-items:flex-start;margin:8px 0 16px;padding:14px 16px;border-radius:20px;color:#ecfdf5;border:1px solid rgba(74,222,128,.4);background:radial-gradient(120% 120% at 0 0,#166534,#052e1b 70%,#03140c);box-shadow:0 6px 0 #022c1a,0 16px 22px -14px rgba(5,150,105,.7),inset 0 1px 0 rgba(255,255,255,.14)}
+.fgm-i{flex:none;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(180deg,#86efac,#22c55e 50%,#16a34a);box-shadow:0 4px 0 #14532d,inset 0 1px 0 rgba(255,255,255,.5)}.fgm-i svg{width:22px;height:22px}
+.fgm b{font-weight:800}.fgm-s{margin-top:4px;font-size:13px;line-height:1.6;color:#bbf7d0}.fgm-s b{color:#fff}
+.fgcd{margin-top:9px;font-size:12px;color:#86efac}.fgcd button{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:99px;font-size:12.5px;font-weight:800;color:#fff;border:0;cursor:pointer;background:linear-gradient(180deg,#4ade80,#16a34a);box-shadow:0 3px 0 #14532d}.fgcd button:active{transform:translateY(2px);box-shadow:0 1px 0 #14532d}.fgcd svg{width:14px;height:14px}
