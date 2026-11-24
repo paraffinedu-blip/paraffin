@@ -59,7 +59,7 @@ r.get('/',optional,async(q,s)=>{try{const w=[],a=[];
   // guest: category bachhai kore ashte hobe, na hole kono prosno nai.
   let cat=q.query.category;
   if(q.user&&q.user.id&&q.user.role!=='admin'&&q.user.role!=='teacher'){try{const u=await cache.get('ucat|'+q.user.id,60,async()=>(await db.query('SELECT category,exam_type,class_name,department FROM users WHERE id=?',[q.user.id]))[0][0]),d=deriveCat(u);if(d&&CATS.includes(d))cat=d}catch(e){}}
-  if(!q.user&&!(cat&&CATS.includes(cat))){s.set({'X-Total':'0','X-Need-Cat':'1','Cache-Control':'private, no-store'});return s.json([])}if(q.query.subject){w.push('subject=?');a.push(q.query.subject)}
+  if(!q.user&&!(cat&&CATS.includes(cat))){s.set({'X-Total':'0','X-Need-Cat':'1','Cache-Control':'private, no-store'});return s.json([])}if(q.query.subject){w.push('subject=?');a.push(String(q.query.subject).slice(0,120))}
  // student: শুধু নিজের category এর প্রশ্ন. category ফাঁকা (সবার জন্য) প্রশ্ন: BCS/চাকরি সংক্রান্ত উৎস হলে শুধু bcs শিক্ষার্থী পায়, নইলে bcs ছাড়া সবাই পায়
  if(cat&&CATS.includes(cat)){const c=cat;w.push("(FIND_IN_SET(?,category) OR (category='' AND CONCAT_WS(' ',institution,sources,tag) "+(c==='bcs'?'':'NOT ')+"REGEXP ?))");a.push(c,JOB_RE)}
  const PS=2000,pg=q.query.page===undefined?-1:Math.max(0,parseInt(q.query.page)||0);
