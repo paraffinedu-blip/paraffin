@@ -51,7 +51,7 @@ exports.html=html;exports.limited=limited;
 exports.page=async(q,s)=>{try{const id=parseInt(q.params.id,10);if(!(id>0)||String(id)!==String(q.params.id))return notFound(s);
  if(limited(q))return s.status(429).set('Retry-After','600').type('text').send('অনেক বেশি অনুরোধ। কিছুক্ষণ পরে চেষ্টা করুন।');
  const[[r]]=await db.query('SELECT * FROM questions WHERE id=?',[id]);if(!r||!String(r.question||'').trim())return notFound(s);
- const rel=await cache.get('qrel|'+r.subject+'|'+id,3600,async()=>(await db.query('SELECT id,question FROM questions WHERE subject=? AND id>? ORDER BY id LIMIT 6',[r.subject,id]))[0]).catch(()=>[]);
+ const rel=await db.query('SELECT id,question FROM questions WHERE subject=? AND id>? ORDER BY id LIMIT 6',[r.subject,id]).then(x=>x[0]).catch(()=>[]); // shared cache e rakha hoy na: hajar hajar /q/ page er key main cache (prosno list) ke thele ber kore dito; page e CDN cache already ache
  s.set({'Cache-Control':'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400','X-Robots-Tag':'index, follow'});s.type('html').send(html(r,rel))}catch(e){console.error('qpage',e.message);s.status(500).type('text').send('Server error')}};
 // sitemap index -> /sitemap-pages.xml + /sitemap-q-N.xml (10000 prosno kore)
 exports.index=async(q,s)=>{try{const n=await cache.get('qcount',3600,async()=>(await db.query('SELECT COUNT(*) n FROM questions'))[0][0].n),k=Math.ceil(n/PER),d=new Date().toISOString().slice(0,10);
