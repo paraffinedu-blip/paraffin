@@ -289,7 +289,7 @@ async function qFlag(id){const t=prompt('প্রশ্নে কী সমস�
 const _ans=ans;ans=function(b,i,j){markRead(window._qs[i].id);_ans(b,i,j)};
 // ---- Quiz / Exam engine ----
 let QE=null,TM=null;
-function quizSub(s,b){b=b||homeScr();startQE({list:shuf(window._all.filter(q=>q.subject===s)).slice(0,10),title:s,back:b})}
+function quizSub(s,b,n){b=b||homeScr();startQE({list:shuf(window._all.filter(q=>q.subject===s)).slice(0,n>0?n:10),title:s,back:b})}
 // ---- Random Quiz: bottom-sheet (প্রশ্ন সংখ্যা, সময়, ফিল্টার) ----
 function rqClose(){const e=document.getElementById('rq');if(e)e.remove()}
 function rqOpen(s){if(!authed())return gateSheet(S.screen,'র‍্যান্ডম কুইজ দিতে সাইন ইন / সাইন আপ করুন');rqClose();const d=document.createElement('div');d.id='rq';d.className='modal rq';d.onclick=rqClose;
@@ -309,8 +309,15 @@ function qeExit(){clearInterval(TM);QE=null;go('dashboard')}
 async function play(){if(!QE)return soon('');const n=QE.list.length,q=QE.list[QE.i],p=QE.pick;
  if(QE.done)return `<div class="page">${header(QE.title,"qeExit()")}<div class="grow stack" style="justify-content:center">${mascot(110,'rose')}<h1>${+(QE.r-QE.w*QE.neg).toFixed(2)}/${n}</h1><p class="dim">সঠিক ${QE.r} · ভুল ${QE.w} · বাকি ${n-QE.r-QE.w}</p>${QE.neg?`<p class="dim sm" style="margin-top:-8px">নেগেটিভ মার্কিং ${QE.neg} করে — কাটা গেছে ${+(QE.w*QE.neg).toFixed(2)}</p>`:''}<button class="btn" style="max-width:260px" onclick="startQE(Object.assign({},QE))">আবার দাও</button><button class="btn" style="max-width:260px;background:var(--card);color:var(--text);border:1px solid var(--border)" onclick="clearInterval(TM);go(QE.back||'dashboard')">ফিরে যাও</button></div></div>`;
  return `<div class="page"><div class="row top"><button class="circ" onclick="qeExit()">${ic('x')}</button><b class="grow">${QE.title} ${QE.i+1}/${n}</b>${QE.secs?`<b id="tm" class="green">${fmt(QE.left)}</b>`:''}</div><div class="bar" style="margin:0 16px 12px"><div style="width:${(QE.i+(p!==null?1:0))/n*100}%"></div></div><div class="q"><div style="font-weight:600">${q.q}</div>${qImg(q)}${q.options.map((o,j)=>`<button class="o ${p!==null?(j===q.answer?'right':j===p?'wrong':''):''}" ${p!==null?'disabled':''} onclick="qePick(${j})">${o}</button>`).join('')}${p!==null?`<div class="exp">${q.exp||''}</div>`:''}</div><div style="padding:0 16px">${p!==null?`<button class="btn" style="max-width:none" onclick="qeNext()">${QE.i+1<n?'পরবর্তী':'ফলাফল দেখো'}</button>`:''}</div></div>`}
-async function quiz(){const qs=await allQs(),subs=[...new Set(qs.map(q=>q.subject))];
- return `<div class="page">${header('Quiz',"go('dashboard')")}<div class="dim sm" style="padding:0 16px 12px">বিষয় বেছে নাও</div><div class="grow" style="padding:0 16px;display:flex;flex-direction:column;gap:12px">${subs.map(s=>`<button class="opt" onclick="quizSub('${s}','quiz')"><div class="ico">${ic('sparkles')}</div><div class="grow"><b style="font-size:14px">${s}</b><div class="dim sm">${Math.min(10,qs.filter(q=>q.subject===s).length)}টি প্রশ্ন</div></div></button>`).join('')}</div>${nav()}</div>`}
+// ---- Quiz পাতা: ৩D বিষয়-কার্ড + প্রশ্ন সংখ্যা বাছাই (চিপ বা নিজে লিখে) ----
+const QZN=[10,20,30,50,100];
+function qzN(){const n=parseInt(S.qzN||LS('qzn'));return n>=1?Math.min(200,n):10}
+function qzPaint(n,keepIn){document.querySelectorAll('.qzc').forEach(b=>b.classList.toggle('on',+b.dataset.n===n));const e=document.getElementById('qzIn');if(e&&!keepIn)e.value=n;document.querySelectorAll('.qz3').forEach(c=>{const t=+c.dataset.t,k=c.querySelector('.qzn');if(k)k.textContent=Math.min(n,t)+'টি প্রশ্ন'+(n>t?' (এই বিষয়ের সবগুলো)':'')})}
+function qzSet(v,keepIn){let n=parseInt(v);if(!(n>=1))return;n=Math.min(200,n);S.qzN=n;try{LS('qzn',n)}catch(e){}qzPaint(n,keepIn)}
+function qzGo(i){quizSub(window._qzS[i],'quiz',qzN())}
+async function quiz(){const qs=await allQs(),subs=[...new Set(qs.map(q=>q.subject))],n=qzN();window._qzS=subs;
+ return `<div class="page">${header('Quiz',"go('dashboard')")}<div class="qz3h"><div class="qz3t">${ic('list-checks')}<b>কয়টি প্রশ্নের কুইজ দেবে?</b></div><div class="qz3c">${QZN.map(x=>`<button class="qzc ${x===n?'on':''}" data-n="${x}" onclick="qzSet(${x})">${x}</button>`).join('')}<label class="qz3i"><span>অন্য</span><input id="qzIn" type="number" inputmode="numeric" min="1" max="200" value="${n}" oninput="qzSet(this.value,true)" onfocus="this.select()"></label></div></div><div class="dim sm" style="padding:0 16px 12px">বিষয় বেছে নাও</div><div class="grow" style="padding:0 16px 18px;display:flex;flex-direction:column;gap:14px">${subs.map((s,i)=>{const t=qs.filter(q=>q.subject===s).length;return `<button class="opt qz3" data-t="${t}" onclick="qzGo(${i})"><div class="ico">${ic('sparkles')}</div><div class="grow"><b style="font-size:14px">${s}</b><div class="dim sm qzn">${Math.min(n,t)}টি প্রশ্ন${n>t?' (এই বিষয়ের সবগুলো)':''}</div></div><span class="qzg">${ic('play')}</span></button>`}).join('')}</div>${nav()}</div>`}
+
 // ---- Exam ----
 let ET='live',PM=null;
 let CX={subj:'',chap:'',n:10,t:30,g:'0'};

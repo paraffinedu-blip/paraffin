@@ -14,6 +14,8 @@ app.use('/api/questions',(q,s,n)=>q.method==='GET'?n():auth(q,s,()=>staff(q,s,n)
 app.use('/api/books',(q,s,n)=>q.method==='GET'?n():auth(q,s,()=>require('./middleware').admin(q,s,n)),express.json({limit:'1mb'})); // GET সবার (student তালিকা দেখে), লেখা শুধু admin
 app.use('/api/reports',express.json({limit:'3mb'})); // রিপোর্টে ছোট ছবি থাকতে পারে (≤2MB)
 app.use(express.json({limit:'100kb'}));
+// বড় JSON (প্রশ্নব্যাংক ইত্যাদি) gzip করে পাঠাই — ডাউনলোড অনেক ছোট হয়, অ্যাডমিন প্যানেল দ্রুত খোলে (নতুন package লাগে না)
+{const zlib=require('zlib');app.use('/api',(q,s,n)=>{if(q.method!=='GET'||!/\bgzip\b/.test(q.headers['accept-encoding']||''))return n();const send=s.send;s.send=function(b){if(typeof b!=='string'||b.length<1024||s.getHeader('Content-Encoding'))return send.call(this,b);const me=this;zlib.gzip(b,{level:5},(e,z)=>{if(e)return send.call(me,b);me.setHeader('Content-Encoding','gzip');me.vary('Accept-Encoding');send.call(me,z)});return this};n()})}
 // /api response kokhono cache hobe na (nahole ekjoner purchase/login data onno jon dekhte pare)
 // cache: admin কিছু বদলালে (POST/PUT/DELETE) server memory cache সাথে সাথে মুছে যায়
 app.use('/api',(q,s,n)=>{if(q.method!=='GET'&&!/^\/(live|activity|auth|results|payments|bookmarks|reads|reports)(\/|$)/.test(q.path))s.on('finish',()=>require('./cache').clear());n()}); // ping/activity/login এ cache মুছলে সবার জন্য site ধীর হতো

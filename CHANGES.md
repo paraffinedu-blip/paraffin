@@ -46,3 +46,15 @@ Hire me link: Admin -> মেন্টর -> Ruhul Amin -> "ওয়েবস�
 - routes/auth.js : /forgot — account e email thakle 6 digit code mail e jay (10 min valid, 60 sec resend cooldown); email na thakle / mail setup na thakle ager moto admin request. /reset unchanged
 - public/js/app.js + style.css : forgot screen — "কোড পাঠানো হয়েছে" card, resend countdown
 - .env.example : SMTP_USER / SMTP_PASS (Gmail App Password) setup steps
+
+## Update 11 — Admin প্রশ্নব্যাংক hang fix (দ্রুত ও smooth)
+- public/admin/admin.js : প্রশ্ন একবার load হয়ে ৩ মিনিট cache থাকে (ফিল্টার/সার্চ/ট্যাব বদলালে আর নতুন করে ডাউনলোড হয় না; কোনো প্রশ্ন যোগ/এডিট/ডিলিট করলে cache নিজেই মুছে যায়); ৪টা পেজ একসাথে আসে; টেবিলে প্রথমে ১০০টি, "আরও দেখান" চাপলে আরও ১০০টি; সার্চ করলে শুধু টেবিল বদলায় (পুরো পেজ নয়, টাইপ করার সময় ফোকাস থাকে)
+- server.js : /api GET response gzip (নতুন package লাগে না)
+- public/admin/index.html : admin.js?v=42
+Deploy: শুধু ফাইল আপলোড + server restart. DB migration লাগবে না। এরপর admin পেজ hard refresh (Ctrl+Shift+R)।
+
+## Update 12 — Quiz পাতা ৩D + প্রশ্ন সংখ্যা বাছাই
+- public/js/app.js : quiz() — ৩D বিষয়-কার্ড; উপরে "কয়টি প্রশ্নের কুইজ দেবে?" (10/20/30/50/100 চিপ + "অন্য" ঘরে নিজে লিখে, সর্বোচ্চ 200); বাছাই মনে থাকে (LS pf_qzn); কার্ডে "N টি প্রশ্ন" নিজে বদলায়; quizSub(s,b,n) এ n যোগ
+- public/css/style.css : .qz3h/.qzc/.qz3i/.opt.qz3 (Exam পাতার মতো হার্ড-শ্যাডো ৩D)
+- public/index.html : style.css?v=40, app.js?v=67
+Deploy: শুধু ফাইল আপলোড; DB/server restart লাগবে না। Browser hard refresh দাও।
