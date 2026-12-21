@@ -35,7 +35,7 @@ const EXAMS=[['class68','Class 6-8','৬ষ্ঠ - অষ্টম শ্রে
 const TILES=[['qbank','Question Bank','প্রশ্নব্যাংক','book-open'],['exam','Exam','পরীক্ষা','clipboard-list'],['quiz','Quiz','কুইজ','sparkles'],['study','Study House','স্টাডি হাউস','home'],['course','Course','কোর্স','graduation-cap'],['paradox','Paradox','টপিক ভিত্তিক টেস্ট','target'],['mentor','Mentor','শিক্ষক ও ফাউন্ডার','users'],['pdfbooks','PDF & Books','বই ও নোট','file-text'],['bookmark','Bookmark','বুকমার্ক','bookmark']];
 // ড্যাশবোর্ড: ৩×৩ গ্রিড + নিচে ৪টা পিল (১ = শীঘ্রই আসছে)। [id, label, icon, soon]
 const GRID=[['prep','Preparation','প্রস্তুতি','notebook-pen'],['qbank','Question Bank','প্রশ্নব্যাংক','book-open'],['exam','Exam','পরীক্ষা','clipboard-list'],['quiz','Quiz','কুইজ','sparkles'],['study','Study House','স্টাডি হাউস','home'],['course','Course','কোর্স','graduation-cap'],['mentor','Mentor','শিক্ষক ও ফাউন্ডার','users'],['pdfbooks','PDF & Books','বই ও নোট','file-text'],['bookmark','Bookmark','বুকমার্ক','bookmark']];
-const PILLS=[['vocab','Vocab Baaz','ভোক্যাব বাজ','brain',1],['paradox','Paradox','টপিক ভিত্তিক টেস্ট','target'],['game','Study with Game','গেমে পড়ো','gamepad-2',1],['dod','Do or Die','ডু অর ডাই','trophy',1]];
+const PILLS=[['vocab','Vocab Baaz','ভোক্যাব বাজ','brain'],['paradox','Paradox','টপিক ভিত্তিক টেস্ট','target'],['game','Study with Game','গেমে পড়ো','gamepad-2',1],['dod','Do or Die','ডু অর ডাই','trophy',1]];
 const act=t=>`go('${t[0]}')`,dTile=t=>`<button class="tile" onclick="${act(t)}">${ic(t[3])}<div><b>${t[1]}</b><small>${t[2]}</small></div></button>`,dPill=t=>`<button class="pbtn" onclick="${act(t)}">${ic(t[3])}<div><b>${t[1]}</b><small>${t[2]}</small></div></button>`;
 const NAV=[['dashboard','হোম','home'],['qbank','প্রশ্ন','book-open'],['exam','পরীক্ষা','clipboard-list'],['course','কোর্স','graduation-cap'],['profile','প্রোফাইল','user']];
 // (নমুনা SAMPLE প্রশ্ন সরানো হয়েছে)
@@ -43,7 +43,7 @@ const ic=n=>`<i data-lucide="${n}"></i>`;
 const mascot=(sz,src='study')=>`<img class="mascot" src="/img/mascot-${src}.jpg" width="${sz}" height="${sz}" alt="Paraffin">`;
 const nav=()=>`<div class="nav">${NAV.map(n=>`<button class="${S.screen===n[0]?'on':''}" onclick="go('${n[0]}')">${ic(n[2])}<span>${n[1]}</span></button>`).join('')}</div>`;
 const header=(t,back)=>`<div class="row top"><button class="circ" onclick="${back}">${ic('arrow-left')}</button><b class="grow">${t}</b></div>`;
-function go(s){S.screen=s;render()}
+function go(s){if(s==='vocab'){location.href='/vocab.html';return}S.screen=s;render()}
 // লগইন লাগলে alert না দিয়ে সরাসরি লগইন পেজে নিয়ে যাই; লগইনের পর আগের পেজেই ফিরে আসে
 // ---- Category: protita user (guest soho) shudhu nijer category-r prosno dekhbe ----
 const CAT_LIST=[['class6','Class 6'],['class7','Class 7'],['class8','Class 8'],['ssc_science','SSC · বিজ্ঞান'],['ssc_arts','SSC · মানবিক'],['ssc_commerce','SSC · ব্যবসায় শিক্ষা'],['hsc_science','HSC · বিজ্ঞান'],['hsc_arts','HSC · মানবিক'],['hsc_commerce','HSC · ব্যবসায় শিক্ষা'],['adm_medical','Admission · মেডিকেল'],['adm_varsity','Admission · ভার্সিটি (বিজ্ঞান)'],['adm_varsity_arts','Admission · ভার্সিটি (মানবিক)'],['adm_varsity_commerce','Admission · ভার্সিটি (ব্যবসায়)'],['adm_engineering','Admission · ইঞ্জিনিয়ারিং'],['adm_nursing','Admission · নার্সিং'],['bcs','BCS / Jobs']];
@@ -733,7 +733,7 @@ async function dodplay(){if(!DD)return dod();const n=DD.list.length,q=DD.list[DD
  <div class="dd-info"><span class="dd-qn">প্রশ্ন ${bnn(DD.i+1)} / ${bnn(n)}</span><span class="dd-streak">${ic('flame')} ${bnn(DD.r)}</span><span class="dd-live">${ic('heart')} ১টি জীবন</span></div><div class="dd-q">${q.q}${qImg(q)}</div>
  ${q.options.map((o,j)=>`<button class="dd-o ${p!==null?(j===q.answer?'right':j===p?'wrong':''):''}" ${p!==null?'disabled':''} onclick="dodPick(${j})"><i class="dd-l l${j%4}">${DDL[j]||j+1}</i><span>${o}</span></button>`).join('')}</div></div>`}
 function dodAgain(){const qs=window._dq||[];if(!ddPool(qs).length)return go('dod');dodStart()}
-Object.assign(SCR,{prep,vocab:()=>soon('Vocab Baaz'),game:()=>soon('Study with Game'),dod,dodplay}); // নতুন ফিচার: শীঘ্রই আসছে পেজ (ভেতরে খোলে, ব্যাক বাটনসহ)
+Object.assign(SCR,{prep,vocab:()=>{location.replace('/vocab.html');return ''},game:()=>soon('Study with Game'),dod,dodplay}); // নতুন ফিচার: শীঘ্রই আসছে পেজ (ভেতরে খোলে, ব্যাক বাটনসহ)
 // উপরের চিকন loading bar: পেজ ১২০ms এর বেশি সময় নিলে দেখায় (তাড়াতাড়ি হলে ঝলক দেয় না)
 let PBT=0;
 function pbOn(){clearTimeout(PBT);PBT=setTimeout(()=>{let e=document.getElementById('pbar');if(!e){e=document.createElement('div');e.id='pbar';document.body.prepend(e)}e.style.transition='none';e.style.width='0';e.style.opacity='1';void e.offsetWidth;e.style.transition='width 8s cubic-bezier(.1,.7,.3,1)';e.style.width='85%'},120)}
