@@ -61,7 +61,7 @@ input[type=search],input[type=text]{width:100%;padding:11px 14px;border-radius:1
 .opt{display:block;width:100%;text-align:left;margin-top:7px;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--bg)}
 .opt.ok{background:#dcf5e3;border-color:#15803d;color:#14532d}
 .opt.no{background:#fde8e8;border-color:#b91c1c;color:#7f1d1d}
-.fc{min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:600;padding:24px}
+.fc{white-space:pre-line;min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:600;padding:24px}
 .fc small{font-size:13px;font-weight:400;color:var(--mu);margin-top:10px}
 .tag{display:inline-block;font-size:12px;background:var(--pr2);color:var(--pr);border-radius:6px;padding:1px 8px;margin-right:4px}
 .bar{height:6px;background:var(--bd);border-radius:9px;overflow:hidden;margin:8px 0 12px}
@@ -88,6 +88,28 @@ nav button.on span{background:var(--pr2)}
 .sub h1{margin:0;line-height:1.2}
 .pic{width:64px;height:64px;border-radius:16px;background:var(--pr2);display:grid;place-items:center;font-size:34px;flex:none;overflow:hidden}
 .pic img{width:100%;height:100%;object-fit:cover}
+.pill{display:inline-block;background:var(--pr2);color:var(--pr);border-radius:99px;padding:3px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.gcard{padding:16px}.gcard .top{align-items:center;margin-bottom:12px}
+.gbox{background:var(--bg);border-radius:14px;padding:16px;margin-bottom:12px}
+.gnum{font-size:30px;font-weight:700;color:var(--pr)}
+.act{display:flex;align-items:center;gap:14px;border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:10px;cursor:pointer;background:var(--card)}
+.act .ai{width:52px;height:52px;border-radius:14px;background:var(--bg);display:grid;place-items:center;font-size:26px;flex:none}
+.act .at{flex:1;min-width:0}.act .at b{display:block;font-size:18px}
+.dcard{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;margin-bottom:12px}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--mu);letter-spacing:.4px;margin-bottom:12px}
+.dimg{position:relative;border-radius:14px;overflow:hidden;margin-bottom:14px;background:var(--pr2);aspect-ratio:16/10;display:grid;place-items:center}
+.dimg img{width:100%;height:100%;object-fit:cover}.dimg .em{font-size:84px}
+.cap{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:3px 12px;font-size:13px;font-weight:600}
+.dw{display:flex;justify-content:space-between;align-items:center}.dw h2{margin:0 0 4px;display:block;font-size:30px;color:var(--pr)}
+.bmk{background:none;border:0;color:var(--tx);padding:4px}
+.df{margin-top:14px}.df b{display:block;font-weight:700}.df .v{margin-top:2px}.df .xb{color:var(--mu);font-size:14px;margin-top:2px}
+.hr{height:1px;background:var(--bd);margin:16px 0 0}
+.spk{border:0;background:var(--pr2);border-radius:50%;width:34px;height:34px;vertical-align:middle;margin-left:6px}
+.dn{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--bd);margin-top:18px;padding-top:14px}
+.dn button{background:none;border:0;font-weight:600;font-size:15px}.dn .nx{color:var(--pr);font-weight:700}.dn .pv{color:var(--mu)}.dn button:disabled{opacity:.35}
+.mt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mb{display:block;width:100%;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);margin-bottom:8px;font-size:15px}
+.mb.sel{border-color:var(--pr);background:var(--pr2)}.mb.ok{background:#dcf5e3;border-color:#15803d;color:#14532d}.mb.no{background:#fde8e8;border-color:#b91c1c;color:#7f1d1d}
 </style>
 </head>
 <body>
@@ -97,30 +119,27 @@ nav button.on span{background:var(--pr2)}
 const CATS=['Bank','BCS','NTRCA','SAT','GRE','IBA','Petro Bangla','Others'];
 const CI={Bank:'🏦',BCS:'🏛️',NTRCA:'🎓',SAT:'📝',GRE:'🌍',IBA:'💼','Petro Bangla':'⛽',Others:'🧰'};
 const CN=c=>c=='Others'?'Others Job':c;
-// [ভাষা, শব্দ, অর্থ, ধরন, সমার্থক, বিপরীত, বাক্য, ক্যাটাগরি, বই, ছবি]
-// বই = BK এর id। ছবি = emoji অথবা ছবির লিংক (যেমন '/img/candid.png')
-const BK=[{id:'b333',n:"Barron's 333",t:333},{id:'b800',n:"Barron's 800",t:800},{id:'gmat',n:'GMAT 28 Group',t:280},{id:'ws',n:'Word Smart',t:500},{id:'mg',n:'Magoosh 1000',t:1000},{id:'prev',n:'Previous Question'}];
-// t = বইয়ের মোট শব্দ সংখ্যা (১০টি করে গ্রুপ হয়)। t না দিলে যতগুলো শব্দ যোগ করা আছে ততগুলো দেখাবে
-const W=[
-['en','Candid','Honest and straightforward in speech','adj','Frank, Open','Reserved, Guarded','He gave a candid opinion.',['Bank','BCS','NTRCA'],'b333','🗣️'],
-['en','Ephemeral','Lasting for a very short time','adj','Fleeting, Transient','Permanent, Lasting','Fame is often ephemeral.',['BCS','Bank','GRE','SAT'],'b333','🫧'],
-['en','Benevolent','Well-meaning and kindly','adj','Kind, Generous','Malevolent, Cruel','A benevolent donor funded the school.',['BCS','IBA','GRE'],'b333','🤲'],
-['en','Ubiquitous','Present everywhere at once','adj','Omnipresent, Pervasive','Rare, Scarce','Smartphones are ubiquitous today.',['GRE','SAT','IBA'],'b333','🌐'],
-['en','Pragmatic','Dealing with things sensibly and realistically','adj','Practical, Realistic','Idealistic, Impractical','She took a pragmatic approach.',['Bank','IBA','Others'],'b333','🛠️'],
-['en','Meticulous','Showing great attention to detail','adj','Careful, Thorough','Careless, Sloppy','A meticulous editor checks every line.',['SAT','GRE','NTRCA'],'b333','🔍'],
-['en','Obsolete','No longer produced or used','adj','Outdated, Archaic','Modern, Current','Typewriters are obsolete.',['Bank','BCS','Others'],'b333','📼'],
-['en','Mitigate','To make less severe or painful','verb','Alleviate, Lessen','Aggravate, Worsen','Trees mitigate heat in cities.',['GRE','IBA','Petro Bangla'],'b333','🧯'],
-['en','Frugal','Careful with money or resources','adj','Thrifty, Economical','Wasteful, Lavish','They lead a frugal life.',['Bank','Others','Petro Bangla'],'b333','🐷'],
-['en','Ambiguous','Open to more than one meaning','adj','Vague, Unclear','Clear, Definite','The rule is ambiguous.',['SAT','GRE','NTRCA'],'b333','❓'],
-['bn','অনল','আগুন','বিশেষ্য','বহ্নি, হুতাশন','—','অনলের তাপে লোহা গলে যায়।',['BCS','Petro Bangla','NTRCA'],'prev','🔥'],
-['bn','সলিল','পানি, জল','বিশেষ্য','বারি, নীর','—','নদীর সলিল স্বচ্ছ।',['BCS','Bank','Petro Bangla'],'prev','💧'],
-['bn','আদিত্য','সূর্য','বিশেষ্য','রবি, ভানু, দিবাকর','—','আদিত্য পূর্ব দিকে ওঠে।',['BCS','NTRCA','Petro Bangla'],'prev','☀️'],
-['bn','জলধি','সাগর','বিশেষ্য','সিন্ধু, পারাবার','—','জলধির বুকে জাহাজ ভাসছে।',['Bank','BCS','Others'],'prev','🌊'],
-['bn','অকপট','সরল, খোলামেলা','বিশেষণ','অমায়িক, স্পষ্ট','কপট','সে অকপটে দোষ স্বীকার করল।',['NTRCA','Bank','Others'],'prev','😊'],
-['bn','উদার','মহৎ, বড় মনের','বিশেষণ','মহান, দাতা','সংকীর্ণ','তিনি অত্যন্ত উদার মানুষ।',['NTRCA','IBA','SAT','GRE'],'prev','🤝'],
-['bn','কৃপণ','যে খরচ করতে চায় না','বিশেষণ','কঞ্জুস, ক্ষুদ্রমনা','অকৃপণ, দানশীল','কৃপণ লোক দান করে না।',['Bank','Others'],'prev','🪙'],
-['bn','ক্ষণস্থায়ী','অল্প সময় টিকে থাকে এমন','বিশেষণ','ক্ষণিক, অস্থায়ী','চিরস্থায়ী','জীবন ক্ষণস্থায়ী।',['BCS','IBA','SAT','GRE'],'prev','⏳']
-].map((x,i)=>({i,l:x[0],w:x[1],m:x[2],p:x[3],sy:x[4],an:x[5],s:x[6],c:x[7],bk:x[8],im:x[9]}));
+// ---- ডেটা: সার্ভার (/api/vocab) থেকে আসে — Admin Panel → Vocab Baaz এ যোগ করা বই / গ্রুপ / শব্দ ----
+// সার্ভারের সাথে যোগ না হলে (যেমন শুধু ফাইল খুলে দেখলে) নিচের ডেমো ডেটা দেখায়।
+const API='/api/vocab';
+let BK=[],W=[],WM={},LOADED=false,OFFLINE=false;
+const mapW=x=>({i:x.i,bk:x.b,g:x.g,w:x.w,p:x.p||'',pr:x.pr||'',bn:x.bn||'',en:x.en||'',sy:x.sy||'',an:x.an||'',xe:x.xe||'',xb:x.xb||'',im:x.im||'',cr:x.cr||'',l:'en',c:[],m:x.bn||x.en||'',s:x.xe||''});
+const setData=d=>{BK=d.books.map(b=>({id:b.id,n:b.name,g:b.groups||0}));W=d.words.map(mapW);WM={};W.forEach(x=>WM[x.i]=x)};
+const DEMO=(()=>{const E=[
+['Candid','adj','KAN · did','স্পষ্টবাদী, অকপট','Honest and straightforward in speech.','Frank, Open','Reserved, Guarded','He gave a candid opinion.','সে অকপট মতামত দিয়েছিল।','🗣️'],
+['Ephemeral','adj','ih · FEM · er · ul','ক্ষণস্থায়ী','Lasting for a very short time.','Fleeting, Transient','Permanent, Lasting','Fame is often ephemeral.','খ্যাতি প্রায়ই ক্ষণস্থায়ী।','🫧'],
+['Benevolent','adj','beh · NEV · uh · lunt','হিতৈষী, দয়ালু','Well-meaning and kindly.','Kind, Generous','Malevolent, Cruel','A benevolent donor funded the school.','একজন দয়ালু দাতা স্কুলটির খরচ দিয়েছেন।','🤲'],
+['Ubiquitous','adj','yoo · BIK · wuh · tus','সর্বব্যাপী','Present everywhere at once.','Omnipresent, Pervasive','Rare, Scarce','Smartphones are ubiquitous today.','আজকাল স্মার্টফোন সর্বত্র দেখা যায়।','🌐'],
+['Pragmatic','adj','prag · MAT · ik','বাস্তববাদী','Dealing with things sensibly and realistically.','Practical, Realistic','Idealistic, Impractical','She took a pragmatic approach.','সে একটি বাস্তবসম্মত পথ নিল।','🛠️'],
+['Meticulous','adj','muh · TIK · yuh · lus','অতি সতর্ক, খুঁতখুঁতে','Showing great attention to detail.','Careful, Thorough','Careless, Sloppy','A meticulous editor checks every line.','একজন খুঁতখুঁতে সম্পাদক প্রতিটি লাইন দেখেন।','🔍'],
+['Obsolete','adj','ob · suh · LEET','অপ্রচলিত, অচল','No longer produced or used.','Outdated, Archaic','Modern, Current','Typewriters are obsolete.','টাইপরাইটার এখন অচল।','📼'],
+['Mitigate','verb','MIT · i · gayt','প্রশমিত করা, হ্রাস করা','To make less severe or painful.','Alleviate, Lessen','Aggravate, Worsen','Trees mitigate heat in cities.','গাছ শহরের গরম কমায়।','🧯'],
+['Frugal','adj','FROO · gul','মিতব্যয়ী','Careful with money or resources.','Thrifty, Economical','Wasteful, Lavish','They lead a frugal life.','তারা মিতব্যয়ী জীবন যাপন করে।','🐷'],
+['Ambiguous','adj','am · BIG · yoo · us','দ্ব্যর্থক, অস্পষ্ট','Open to more than one meaning.','Vague, Unclear','Clear, Definite','The rule is ambiguous.','নিয়মটি অস্পষ্ট।','❓']];
+const B=[['অনল','আগুন','বহ্নি, হুতাশন','','অনলের তাপে লোহা গলে যায়।','🔥'],['সলিল','পানি, জল','বারি, নীর','','নদীর সলিল স্বচ্ছ।','💧'],['আদিত্য','সূর্য','রবি, ভানু, দিবাকর','','আদিত্য পূর্ব দিকে ওঠে।','☀️'],['জলধি','সাগর','সিন্ধু, পারাবার','','জলধির বুকে জাহাজ ভাসছে।','🌊'],['অকপট','সরল, খোলামেলা','অমায়িক, স্পষ্ট','কপট','সে অকপটে দোষ স্বীকার করল।','😊'],['উদার','মহৎ, বড় মনের','মহান, দাতা','সংকীর্ণ','তিনি অত্যন্ত উদার মানুষ।','🤝'],['কৃপণ','যে খরচ করতে চায় না','কঞ্জুস, ক্ষুদ্রমনা','অকৃপণ, দানশীল','কৃপণ লোক দান করে না।','🪙'],['ক্ষণস্থায়ী','অল্প সময় টিকে থাকে এমন','ক্ষণিক, অস্থায়ী','চিরস্থায়ী','জীবন ক্ষণস্থায়ী।','⏳']];
+const words=[...E.map((r,k)=>({i:-(k+1),b:1,g:1,w:r[0],p:r[1],pr:r[2],bn:r[3],en:r[4],sy:r[5],an:r[6],xe:r[7],xb:r[8],im:r[9]})),...B.map((r,k)=>({i:-(11+k),b:6,g:1,w:r[0],p:'',pr:'',bn:r[1],en:'',sy:r[2],an:r[3],xe:r[4],xb:'',im:r[5]}))];
+return{books:[["Barron's 333",34],["Barron's 800",80],['GMAT 28 Group',28],['Word Smart',50],['Magoosh 1000',100],['Previous Question',0]].map((b,k)=>({id:k+1,name:b[0],groups:b[1]})),words}})();
+async function boot(){try{const r=await fetch(API,{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!d||!Array.isArray(d.books)||!Array.isArray(d.words))throw 0;setData(d)}catch(e){OFFLINE=true;setData(DEMO)}LOADED=true;render()}
 const Q=[
 ['Synonym of "Candid"',['Frank','Secretive','Rude','Shy'],0,['Bank','BCS'],'নমুনা'],
 ['Antonym of "Ephemeral"',['Brief','Permanent','Fragile','Quick'],1,['BCS','GRE'],'নমুনা'],
@@ -133,7 +152,8 @@ const Q=[
 ['"Ambiguous" means —',['Clear','Unclear in meaning','Loud','Simple'],1,['GRE','IBA'],'নমুনা'],
 ['"Frugal" means —',['Wasteful','Thrifty','Greedy','Proud'],1,['Others','IBA'],'নমুনা']
 ];
-let S={cat:'All',tab:'home',mode:'read',lang:'en',s:'',bk:null,gp:null,img:true},T=null,C={cur:null,flip:false},D={bm:[],fc:{},lr:{},name:'',th:'',st:{t:0,c:0,e:0}};
+const D0=()=>({bm:[],fc:{},lr:{},img:true,name:'',th:'',st:{t:0,c:0,e:0}});
+let S={cat:'All',tab:'home',mode:'read',lang:'en',s:'',bk:null,gp:null,dk:false,ci:0},T=null,C={cur:null,flip:false},D=D0();
 try{Object.assign(D,JSON.parse(localStorage.getItem('vb2')))}catch(e){}
 const save=()=>{try{localStorage.setItem('vb2',JSON.stringify(D))}catch(e){}};
 const site=k=>{try{return JSON.parse(localStorage.getItem('pf_'+k))}catch(e){return null}};
@@ -151,7 +171,7 @@ const ql=()=>Q.map((x,i)=>({i,q:x[0],o:x[1],a:x[2],c:x[3],y:x[4]})).filter(x=>in
 const star=k=>`<button class="st" aria-label="বুকমার্ক" onclick="tg('${k}')">${D.bm.includes(k)?'★':'☆'}</button>`;
 function tg(k){const i=D.bm.indexOf(k);i<0?D.bm.push(k):D.bm.splice(i,1);save();render()}
 function addFc(k,f,b){const c=D.fc[k]||(D.fc[k]={f,b,w:0});c.w=Math.min(6,c.w+2);save()}
-function go(t){if(t=='words'){S.bk=null;S.gp=null}S.tab=t;T=null;C.flip=false;if(t=='fc')pick();render();scrollTo(0,0)}
+function go(t){if(t=='words'){S.bk=null;S.gp=null;S.dk=false;S.ci=0}S.tab=t;T=null;C.flip=false;if(t=='fc')pick();render();scrollTo(0,0)}
 function ga(t,m){S.cat='All';if(m)S.mode=m;go(t)}
 function openSec(c){S.cat=c;go('sec')}
 function setCat(c){S.cat=c;T=null;render()}
@@ -165,38 +185,86 @@ return `<div class="card"><div class="g4">${tl('📚','শব্দ ভান্
 function sec(){const c=S.cat,nw=W.filter(x=>x.c.includes(c)).length,nq=Q.filter(x=>x[3].includes(c)).length;
 return `<div class="card" style="text-align:center"><div style="font-size:40px">${CI[c]}</div><h1>${CN(c)}</h1><p class="mu">${nw}টি শব্দ, ${nq}টি প্রশ্ন</p></div><div class="card"><div class="g2">${tl('📚','শব্দ ভান্ডার',"go('words')",'#fef3c7')}${tl('🗃️','প্রশ্নব্যাংক',"S.mode='read';go('qs')",'#e0e7ff')}${tl('✏️','মক টেস্ট',"S.mode='exam';go('qs')",'#dbeafe')}${tl('🃏','ফ্ল্যাশকার্ড',"go('fc')",'#fce7f3')}</div></div>`}
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
-const curB=()=>BK.find(b=>b.id==S.bk);
+const pad2=n=>String(n).padStart(2,'0');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bk=()=>BK.find(b=>b.id===S.bk);
 const bw=b=>W.filter(x=>x.bk==b.id);
-const tot=b=>b.t||bw(b).length;
-const ng=b=>Math.ceil(tot(b)/10);
-const gw=(b,g)=>bw(b).slice(g*10,g*10+10);
-const gsz=(b,g)=>Math.max(0,Math.min(10,tot(b)-g*10));
+const gcount=b=>Math.max(b.g,...bw(b).map(x=>x.g),0);
+const gw=(b,g)=>W.filter(x=>x.bk==b.id&&x.g==g);
 const nl=l=>l.filter(x=>D.lr[x.i]).length;
-function lr(i){D.lr[i]?delete D.lr[i]:D.lr[i]=1;save();render()}
-function openB(id){S.bk=id;S.gp=null;render();scrollTo(0,0)}
-function openG(g){S.gp=g;render();scrollTo(0,0)}
-const imgTabs=()=>`<div class="seg"><button class="${S.img?'on':''}" onclick="S.img=true;render()">ছবিসহ</button><button class="${S.img?'':'on'}" onclick="S.img=false;render()">ছবি ছাড়া</button></div>`;
-const pic=x=>!S.img?'':`<div class="pic">${/^(https?:)?\//.test(x.im||'')?`<img src="${x.im}" alt="${x.w}" loading="lazy">`:(x.im||'🖼️')}</div>`;
-function wordCard(x){const en=x.l=='en';
-return `<div class="card"><div class="top"><div style="display:flex;gap:12px;align-items:center">${pic(x)}<div><div class="w">${x.w}</div><span class="tag">${x.p}</span></div></div>${star('w'+x.i)}</div><div class="kv"><b>${en?'Meaning':'অর্থ'}:</b> ${x.m}</div><div class="kv"><b>${en?'Synonyms':'সমার্থক'}:</b> ${x.sy}</div><div class="kv"><b>${en?'Antonyms':'বিপরীত'}:</b> ${x.an}</div><div class="kv"><b>${en?'Example':'বাক্য'}:</b> ${x.s}</div><button class="chip ${D.lr[x.i]?'on':''}" style="margin-top:10px" onclick="lr(${x.i})">${D.lr[x.i]?'✓ শেখা হয়েছে':'শেখা হয়েছে?'}</button></div>`}
-function bkv(){const b=curB(),T0=tot(b),G=ng(b),done=nl(bw(b));
-let nx=-1;for(let g=0;g<G;g++){const l=gw(b,g);if(l.length&&nl(l)<l.length){nx=g;break}}
-const gr=Array.from({length:G},(_,g)=>{const z=gsz(b,g),n=nl(gw(b,g));
-return `<div class="lst gr" role="button" tabindex="0" onclick="openG(${g})"><span class="nm">${bn(g+1)}</span><div class="mid"><div class="t"><span>Group ${g+1}</span><span class="mu">${bn(n)}/${bn(z)}</span></div><div class="bar"><i style="width:${z?n/z*100:0}%"></i></div></div><span class="ch">›</span></div>`}).join('');
-return `<div class="sub"><button aria-label="ফিরে যাও" onclick="S.bk=null;render();scrollTo(0,0)">←</button><h1>${b.n}</h1></div>${imgTabs()}<div class="card"><b>${bn(done)}/${bn(T0)} শব্দ শেখা হয়েছে</b><div class="bar"><i style="width:${T0?done/T0*100:0}%"></i></div>${nx>=0?`<button class="btn" style="width:100%" onclick="openG(${nx})">▶ ${done?'চালিয়ে যাও':'শুরু করো'}</button>`:''}</div><p class="mu" style="margin:14px 2px 8px">গ্রুপ · ${bn(G)}টি</p>${gr}`}
-function grp(){const b=curB(),g=S.gp,l=gw(b,g);
-return `<div class="sub"><button aria-label="ফিরে যাও" onclick="S.gp=null;render();scrollTo(0,0)">←</button><div><h1>Group ${g+1}</h1><span class="mu">${b.n} · ${bn(nl(l))}/${bn(gsz(b,g))}</span></div></div>${imgTabs()}`+(l.length?`<button class="btn" style="width:100%;margin-bottom:10px" onclick="quiz(shuf(gw(curB(),${g})).slice(0,10))">🎯 কুইজ দাও</button>`+l.map(wordCard).join(''):'<div class="empty">এই গ্রুপের শব্দ শীঘ্রই যোগ হবে।</div>')}
-function words(){if(T)return run();if(S.gp!=null)return grp();if(S.bk)return bkv();
-return `<h1>শব্দ ভান্ডার</h1><div style="height:10px"></div>`+BK.map(b=>`<button class="lst" onclick="openB('${b.id}')">${b.n}<span class="ch">›</span></button>`).join('')}
+const parts=s=>String(s||'').split(/[,;،]+/).map(t=>t.trim()).filter(Boolean);
+const meanOf=x=>x.bn||x.en;
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function openB(id){S.bk=id;S.gp=null;S.dk=false;render();scrollTo(0,0)}
+function openG(g){S.gp=g;S.dk=false;render();scrollTo(0,0)}
+const imgTabs=()=>`<div class="seg"><button class="${D.img?'on':''}" onclick="D.img=true;save();render()">ছবিসহ</button><button class="${D.img?'':'on'}" onclick="D.img=false;save();render()">ছবি ছাড়া</button></div>`;
+const bmk=k=>`<button class="bmk" aria-label="বুকমার্ক" onclick="tg('${k}')"><svg viewBox="0 0 24 24" width="26" height="26" fill="${D.bm.includes(k)?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg></button>`;
+// ---------- বই → গ্রুপ → শব্দ কার্ড → (কুইজ / Table মিলাও / Exam) ----------
+function bkv(){const b=bk(),G=gcount(b),all=bw(b),done=nl(all);
+const gr=Array.from({length:G},(_,i)=>{const g=i+1,l=gw(b,g),z=l.length||10,n=nl(l);
+return `<div class="lst gr" role="button" tabindex="0" onclick="openG(${g})"><span class="nm">${bn(g)}</span><div class="mid"><div class="t"><span>Group ${g}</span><span class="mu">${bn(n)}/${bn(z)}</span></div><div class="bar"><i style="width:${l.length?n/z*100:0}%"></i></div></div><span class="ch">›</span></div>`}).join('');
+let nx=0;for(let g=1;g<=G;g++){const l=gw(b,g);if(l.length&&nl(l)<l.length){nx=g;break}}
+return `<div class="sub"><button aria-label="ফিরে যাও" onclick="S.bk=null;render();scrollTo(0,0)">←</button><h1>${esc(b.n)}</h1></div>${imgTabs()}<div class="card"><b>${bn(done)}/${bn(all.length)} শব্দ শেখা হয়েছে</b><div class="bar"><i style="width:${all.length?done/all.length*100:0}%"></i></div>${nx?`<button class="btn" style="width:100%" onclick="openG(${nx})">▶ ${done?'চালিয়ে যাও':'শুরু করো'}</button>`:''}</div><p class="mu" style="margin:14px 2px 8px">গ্রুপ · ${bn(G)}টি</p>${G?gr:'<div class="empty">এই বইয়ের গ্রুপ শীঘ্রই যোগ হবে।</div>'}`}
+function grp(){const b=bk(),g=S.gp,l=gw(b,g),n=l.length;
+const act=(ic,t,sub,tag,fn)=>`<div class="act" role="button" tabindex="0" onclick="${fn}"><span class="ai">${ic}</span><div class="at"><b>${t}</b><span class="mu">${sub}</span></div><span class="pill">${tag}</span></div>`;
+return `<div class="sub"><button aria-label="ফিরে যাও" onclick="S.gp=null;render();scrollTo(0,0)">←</button><h1 style="font-size:20px">Group ${pad2(g)} – Learning &amp; Practice</h1></div><div class="card gcard"><div class="top"><b style="font-size:19px">${esc(b.n)}</b><span class="pill">Group ${pad2(g)}</span></div>`+(n?`<div class="gbox"><div class="gnum">${n} Words</div><p class="mu">Complete the vocabulary learning session.</p><button class="btn" style="margin-top:10px" onclick="startDeck(0)">▶ শব্দ শেখো</button></div>${act('🧠','১. কুইজ দাও',`${bn(n)}টি প্রশ্ন · ${bn(n)} নম্বর`,'Quiz','vQuiz()')}${act('🗂️','২. Table মিলাও',`${bn(n)}টি Word · Matching`,'Match','vMatch()')}${act('📝','৩. Exam দাও',`${bn(n*2)}টি প্রশ্ন · ${bn(n*2)} নম্বর`,'Exam','vExam()')}`:'<div class="empty">এই গ্রুপের শব্দ শীঘ্রই যোগ হবে।</div>')+`</div>`}
+const df=(l,v,x)=>v?`<div class="df"><b>${l}</b><div class="v">${esc(v)}</div>${x?`<div class="xb">${esc(x)}</div>`:''}</div>`:'';
+function deck(){const b=bk(),l=gw(b,S.gp),n=l.length,x=l[S.ci];if(!x){S.dk=false;return grp()}
+const u=x.im,isU=/^(https?:\/\/|\/|img\/)/i.test(u),sp='speechSynthesis' in window,
+ib=!D.img||!u?'':`<div class="dimg">${isU?`<img src="${esc(u)}" alt="${esc(x.w)}">`:`<span class="em">${esc(u)}</span>`}${x.cr?`<span class="cap">${esc(x.cr)}</span>`:''}</div>`;
+return `<div class="sub"><button aria-label="ফিরে যাও" onclick="S.dk=false;render();scrollTo(0,0)">←</button><h1 style="font-size:20px">Group ${pad2(S.gp)}</h1></div><div class="dcard"><div class="dh"><span>${esc(b.n.toUpperCase())} · GROUP ${pad2(S.gp)}</span><span class="pill">${pad2(S.ci+1)}/${pad2(n)}</span></div>${ib}<div class="dw"><div><h2>${esc(x.w)}</h2>${x.p?`<span class="tag">${esc(x.p)}</span>`:''}</div>${bmk('w'+x.i)}</div>${x.pr||sp?`<div class="df"><b>Pronunciation:</b><div class="v">${esc(x.pr)}${sp?` <button class="spk" aria-label="উচ্চারণ শোনো" onclick="speak(${x.i})">🔊</button>`:''}</div></div>`:''}${df('বাংলা অর্থ:',x.bn)}${df('English Meaning:',x.en)}<div class="hr"></div>${df('Synonym',x.sy)}${df('Antonym',x.an)}${df('Example',x.xe,x.xb)}<div class="dn"><button class="pv" ${S.ci?'':'disabled'} onclick="prevCard()">← Previous</button><button class="nx" onclick="nextCard()">${S.ci>=n-1?'Finish ✓':'Next →'}</button></div></div>`}
+function startDeck(i){S.dk=true;S.ci=i||0;render();scrollTo(0,0)}
+function nextCard(){const l=gw(bk(),S.gp),x=l[S.ci];if(x){D.lr[x.i]=1;save()}if(S.ci>=l.length-1)S.dk=false;else S.ci++;render();scrollTo(0,0)}
+function prevCard(){if(S.ci>0)S.ci--;render();scrollTo(0,0)}
+function speak(i){const x=WM[i];if(!x||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x.w);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}
+function words(){if(T)return T.t=='match'?matchHtml():run();
+if(!LOADED)return `<h1>শব্দ ভান্ডার</h1><div class="empty">লোড হচ্ছে…</div>`;
+if(S.bk!=null&&S.gp!=null)return S.dk?deck():grp();if(S.bk!=null)return bkv();
+return `<h1>শব্দ ভান্ডার</h1><div style="height:10px"></div>`+(OFFLINE?'<p class="mu" style="margin:0 2px 10px">⚠ সার্ভারের সাথে যোগ হয়নি — ডেমো ডেটা দেখাচ্ছে।</p>':'')+(BK.length?BK.map(b=>`<button class="lst" onclick="openB(${b.id})">${esc(b.n)}<span class="ch">›</span></button>`).join(''):'<div class="empty">বই শীঘ্রই যোগ হবে।</div>')}
+// ---------- প্রশ্ন নিজে থেকে তৈরি: গ্রুপের শব্দ থেকে (ভুল অপশন আসে একই গ্রুপ → একই বই → সব শব্দ থেকে) ----------
+function mcq(c,cands,ex){const seen=new Set([c.toLowerCase(),...(ex||[])]),out=[];
+for(const p of cands){for(const s of shuf(p)){const k=String(s).toLowerCase();if(s&&!seen.has(k)){seen.add(k);out.push(s);if(out.length>=3)break}}if(out.length>=3)break}
+if(!out.length)return null;const o=shuf([c,...out]);return{o,a:o.indexOf(c)}}
+function genQ(x,t,pl){const oth=L=>L.filter(y=>y.i!==x.i),pool=fn=>pl.map(L=>oth(L).flatMap(y=>{const v=fn(y);return Array.isArray(v)?v:[v]}).filter(Boolean));
+let q,c,cand,ex=[];
+if(t=='bn'){c=meanOf(x);if(!c)return null;q=`"${x.w}" এর অর্থ কী?`;cand=pool(meanOf)}
+else if(t=='en'){c=x.en;if(!c)return null;q=`Which meaning fits "${x.w}"?`;cand=pool(y=>y.en)}
+else if(t=='wd'){const m=meanOf(x);if(!m)return null;c=x.w;q=`"${m}"\nএই অর্থের শব্দটি কোনটি?`;cand=pool(y=>y.w)}
+else if(t=='sy'){const a=parts(x.sy);if(!a.length)return null;c=a[Math.floor(Math.random()*a.length)];q=`Which word is closest in meaning to "${x.w}"?`;cand=pool(y=>parts(y.sy));ex=[...a,...parts(x.an),x.w].map(s=>s.toLowerCase())}
+else if(t=='an'){const a=parts(x.an);if(!a.length)return null;c=a[Math.floor(Math.random()*a.length)];q=`Which word is opposite in meaning to "${x.w}"?`;cand=pool(y=>parts(y.an));ex=[...a,...parts(x.sy),x.w].map(s=>s.toLowerCase())}
+else if(t=='fb'){if(!x.xe)return null;let re;try{re=new RegExp('(?<![\\p{L}\\p{M}])'+reEsc(x.w)+'[\\p{L}\\p{M}]*','iu')}catch(e){re=new RegExp(reEsc(x.w),'i')}
+if(!re.test(x.xe))return null;c=x.w;q='Fill in the blank:\n'+x.xe.replace(re,'_____');cand=pool(y=>y.w)}
+else return null;
+const m=mcq(c,cand,ex);if(!m)return null;
+return{k:'v'+x.i+t,wi:x.i,q,o:m.o,a:m.a,f:q.replace(/\n/g,' '),b:(t=='wd'||t=='fb')?c:x.w+' = '+c}}
+function vQuiz(){const b=bk(),l=gw(b,S.gp),pl=[l,bw(b),W],qs=shuf(l).map(x=>genQ(x,'bn',pl)||genQ(x,'wd',pl)).filter(Boolean);
+if(!qs.length)return alert('এই গ্রুপে কুইজ বানানোর মতো তথ্য নেই');
+T={t:'words',h:'কুইজ',l:qs,i:0,sc:0,sel:null,done:false,re:vQuiz};render();scrollTo(0,0)}
+function vExam(){const b=bk(),l=gw(b,S.gp),pl=[l,bw(b),W],out=[];
+for(const x of l){let g=0;for(const t of shuf(['wd','sy','an','fb','en','bn'])){if(g>=2)break;const q=genQ(x,t,pl);if(q){out.push(q);g++}}}
+if(!out.length)return alert('এই গ্রুপে Exam বানানোর মতো তথ্য নেই');
+T={t:'words',h:'Exam',l:shuf(out),i:0,sc:0,sel:null,done:false,re:vExam};render();scrollTo(0,0)}
+// ---------- Table মিলাও ----------
+function vMatch(){const l=gw(bk(),S.gp).filter(meanOf);if(l.length<2)return alert('এই গ্রুপে মেলানোর মতো অর্থ নেই');
+T={t:'match',h:'Table মিলাও',l,R:shuf(l.map(x=>x.i)),sel:null,ok:{},bad:{},flash:null,fin:false,sc:0,re:vMatch};render();scrollTo(0,0)}
+function mL(i){if(!T||T.ok[i])return;T.sel=T.sel===i?null:i;render()}
+function mR(i){if(!T||T.sel==null||T.ok[i])return;const s=T.sel;
+if(s===i){T.ok[i]=1;T.sel=null;if(Object.keys(T.ok).length==T.l.length){T.fin=true;T.sc=T.l.length-Object.keys(T.bad).length;D.st.t+=T.l.length;D.st.c+=T.sc;D.st.e++;T.l.forEach(x=>{if(!T.bad[x.i])D.lr[x.i]=1});save()}}
+else{T.bad[s]=1;const x=WM[s];if(x)addFc('v'+s+'m',x.w,meanOf(x));T.flash=i;setTimeout(()=>{if(T&&T.t=='match'){T.flash=null;render()}},500)}
+render()}
+function matchHtml(){const n=T.l.length,k=Object.keys(T.ok).length;
+if(T.fin)return res(T.h,T.sc,n,'T.re()',Object.keys(T.bad).length);
+return `<div class="top"><h1>${T.h}</h1><span class="mu">${k}/${n}</span></div><div class="bar"><i style="width:${k/n*100}%"></i></div><p class="mu" style="margin-bottom:10px">বাম দিকের শব্দ চাপো, তারপর ডান দিকের সঠিক অর্থ চাপো।</p><div class="mt"><div>${T.l.map(x=>`<button class="mb ${T.ok[x.i]?'ok':T.sel===x.i?'sel':''}" ${T.ok[x.i]?'disabled':''} onclick="mL(${x.i})"><b>${esc(x.w)}</b></button>`).join('')}</div><div>${T.R.map(i=>`<button class="mb ${T.ok[i]?'ok':T.flash===i?'no':''}" ${T.ok[i]?'disabled':''} onclick="mR(${i})">${esc(meanOf(WM[i]))}</button>`).join('')}</div></div><button class="btn alt" style="margin-top:8px" onclick="T=null;render()">বাতিল</button>`}
 function quiz(l){l=l&&l.length?l:shuf(wl()).slice(0,5);if(!l.length)return;
-T={t:'words',l:l.map(x=>{const o=shuf([x.m,...shuf(W.filter(y=>y.l==x.l&&y.m!=x.m)).slice(0,3).map(y=>y.m)]);return{k:'w'+x.i,q:x.l=='en'?`What does "${x.w}" mean?`:`"${x.w}" এর অর্থ কী?`,o,a:o.indexOf(x.m),f:x.w,b:x.m}}),i:0,sc:0,sel:null,done:false,src:l};render()}
+T={t:'words',l:l.map(x=>{const o=shuf([x.m,...shuf(W.filter(y=>y.l==x.l&&y.m!=x.m)).slice(0,3).map(y=>y.m)]);return{k:'w'+x.i,q:x.l=='en'?`What does "${x.w}" mean?`:`"${x.w}" এর অর্থ কী?`,o,a:o.indexOf(x.m),f:x.w,b:x.m}}),i:0,sc:0,sel:null,done:false,src:l,h:'ডেইলি কুইজ',re:()=>quiz()};render()}
 function exam(){const l=shuf(ql());if(!l.length)return;
 T={t:'qs',l:l.map(x=>({k:'q'+x.i,q:x.q,o:x.o,a:x.a,f:x.q,b:x.o[x.a]})),i:0,sc:0,sel:null,done:false};render()}
-function run(){const n=T.l.length;
-if(T.done)return `<h1>ফলাফল</h1><div class="card" style="text-align:center;margin-top:10px"><div style="font-size:42px;font-weight:700;color:var(--pr)">${T.sc}/${n}</div><p class="mu">${n-T.sc?`ভুল ${n-T.sc}টি ফ্ল্যাশকার্ডে যোগ হয়েছে।`:'সব উত্তর সঠিক!'}</p></div><div class="row"><button class="btn alt" onclick="T=null;render()">ফিরে যাও</button><button class="btn" onclick="${T.t=='qs'?'exam()':'quiz(shuf(T.src||[]).slice(0,10))'}">আবার দাও</button></div>${n-T.sc?'<button class="btn" style="width:100%;margin-top:8px" onclick="go(\'fc\')">ফ্ল্যাশকার্ড দেখো</button>':''}`;
+const res=(h,sc,n,re,wrong)=>`<h1>ফলাফল</h1><div class="card" style="text-align:center;margin-top:10px"><div class="mu">${h}</div><div style="font-size:42px;font-weight:700;color:var(--pr)">${sc}/${n}</div><p class="mu">নম্বর: ${sc}/${n} · ${wrong?`ভুল ${wrong}টি ফ্ল্যাশকার্ডে যোগ হয়েছে।`:'সব উত্তর সঠিক!'}</p></div><div class="row"><button class="btn alt" onclick="T=null;render()">ফিরে যাও</button><button class="btn" onclick="${re}">আবার দাও</button></div>${wrong?'<button class="btn" style="width:100%;margin-top:8px" onclick="go(\'fc\')">ফ্ল্যাশকার্ড দেখো</button>':''}`;
+function run(){const n=T.l.length,H=T.h||(T.t=='qs'?'মক টেস্ট':'কুইজ');
+if(T.done)return res(H,T.sc,n,T.re?'T.re()':(T.t=='qs'?'exam()':'quiz()'),n-T.sc);
 const q=T.l[T.i],d=T.sel!==null;
-return `<div class="top"><h1>${T.t=='qs'?'মক টেস্ট':'কুইজ'}</h1><span class="mu">${T.i+1}/${n}</span></div><div class="bar"><i style="width:${(T.i+(d?1:0))/n*100}%"></i></div><div class="card"><div class="w" style="font-size:18px">${q.q}</div>${q.o.map((o,j)=>`<button class="opt ${d?(j==q.a?'ok':j==T.sel?'no':''):''}" ${d?'disabled':''} onclick="pickAns(${j})">${o}</button>`).join('')}</div>${d?`<button class="btn" style="width:100%" onclick="nextQ()">${T.i+1<n?'পরের প্রশ্ন':'ফলাফল দেখো'}</button>`:`<button class="btn alt" onclick="T=null;render()">বাতিল</button>`}`}
-function pickAns(j){const q=T.l[T.i];T.sel=j;D.st.t++;if(j==q.a){T.sc++;D.st.c++;if(q.k[0]=='w')D.lr[+q.k.slice(1)]=1}else addFc(q.k,q.f,q.b);save();render()}
+return `<div class="top"><h1>${H}</h1><span class="mu">${T.i+1}/${n}</span></div><div class="bar"><i style="width:${(T.i+(d?1:0))/n*100}%"></i></div><div class="card"><div class="w" style="font-size:18px;white-space:pre-line">${esc(q.q)}</div>${q.o.map((o,j)=>`<button class="opt ${d?(j==q.a?'ok':j==T.sel?'no':''):''}" ${d?'disabled':''} onclick="pickAns(${j})">${esc(o)}</button>`).join('')}</div>${d?`<button class="btn" style="width:100%" onclick="nextQ()">${T.i+1<n?'পরের প্রশ্ন':'ফলাফল দেখো'}</button>`:`<button class="btn alt" onclick="T=null;render()">বাতিল</button>`}`}
+function pickAns(j){const q=T.l[T.i];T.sel=j;D.st.t++;if(j==q.a){T.sc++;D.st.c++;if(q.wi)D.lr[q.wi]=1;else if(q.k[0]=='w')D.lr[+q.k.slice(1)]=1}else addFc(q.k,q.f,q.b);save();render()}
 function nextQ(){T.sel=null;T.i++;if(T.i>=T.l.length){T.done=true;D.st.e++;save()}render()}
 function qs(){if(T)return run();const l=ql();
 let h=`<h1>প্রশ্নব্যাংক</h1>${filt()}<div class="seg"><button class="${S.mode=='read'?'on':''}" onclick="S.mode='read';render()">📖 Read mode</button><button class="${S.mode=='exam'?'on':''}" onclick="S.mode='exam';render()">⏱ Exam mode</button></div>`;
@@ -210,17 +278,17 @@ function ans(ok){const c=D.fc[C.cur];if(!c)return;if(ok){c.w--;if(c.w<=0)delete 
 function fc(){const n=Object.keys(D.fc).length;
 if(!n)return `<h1>ফ্ল্যাশকার্ড</h1><div class="empty">এখনো কোনো কার্ড নেই।<br>কুইজ বা মক টেস্টে ভুল করা প্রশ্ন এখানে আসবে।<br><br><button class="btn" onclick="ga('qs','exam')">মক টেস্ট দাও</button></div>`;
 const c=D.fc[C.cur]||(pick(),D.fc[C.cur]);
-return `<div class="top"><h1>ফ্ল্যাশকার্ড</h1><span class="mu">${n}টি বাকি</span></div><p class="mu" style="margin:4px 0 10px">ভুল করা কার্ড বেশি আসে। "জানি" চাপলে ধীরে ধীরে সরে যায়।</p><div class="card fc" onclick="C.flip=!C.flip;render()">${C.flip?`<span class="bn">${c.b}</span>`:c.f}<small>${C.flip?'উত্তর':'ট্যাপ করে উত্তর দেখো'}</small></div>${C.flip?`<div class="row"><button class="btn no" onclick="ans(false)">জানি না</button><button class="btn ok" onclick="ans(true)">জানি</button></div>`:''}`}
-function bm(){const l=D.bm.map(k=>{const i=+k.slice(1);return k[0]=='w'?{k,h:`<div class="w">${W[i].w}</div><div class="bn">${W[i].m}</div>`}:{k,h:`<span class="tag">প্রশ্ন</span><div style="margin-top:4px">${Q[i][0]}</div><div class="bn">${Q[i][1][Q[i][2]]}</div>`}});
+return `<div class="top"><h1>ফ্ল্যাশকার্ড</h1><span class="mu">${n}টি বাকি</span></div><p class="mu" style="margin:4px 0 10px">ভুল করা কার্ড বেশি আসে। "জানি" চাপলে ধীরে ধীরে সরে যায়।</p><div class="card fc" onclick="C.flip=!C.flip;render()">${C.flip?`<span class="bn">${esc(c.b)}</span>`:esc(c.f)}<small>${C.flip?'উত্তর':'ট্যাপ করে উত্তর দেখো'}</small></div>${C.flip?`<div class="row"><button class="btn no" onclick="ans(false)">জানি না</button><button class="btn ok" onclick="ans(true)">জানি</button></div>`:''}`}
+function bm(){const l=D.bm.map(k=>{const i=+k.slice(1);if(k[0]=='w'){const x=WM[i];return x?{k,h:`<div class="w">${esc(x.w)}</div><div class="bn">${esc(x.m)}</div>`}:null}const q=Q[i];return q?{k,h:`<span class="tag">প্রশ্ন</span><div style="margin-top:4px">${esc(q[0])}</div><div class="bn">${esc(q[1][q[2]])}</div>`}:null}).filter(Boolean);
 return `<h1>বুকমার্ক</h1><div style="height:10px"></div>`+(l.length?l.map(x=>`<div class="card top"><div>${x.h}</div>${star(x.k)}</div>`).join(''):'<div class="empty">শব্দ বা প্রশ্নের ★ চাপলে এখানে জমা হবে।</div>')}
 function pg(){const s=D.st,acc=s.t?Math.round(s.c/s.t*100):0;
 return `<h1>প্রোগ্রেস</h1><div style="height:10px"></div><div class="g2" style="gap:10px"><div class="card stat"><strong>${s.e}</strong>পরীক্ষা</div><div class="card stat"><strong>${s.t}</strong>মোট উত্তর</div><div class="card stat"><strong>${acc}%</strong>সঠিকের হার</div><div class="card stat"><strong>${Object.keys(D.fc).length}</strong>ফ্ল্যাশকার্ড বাকি</div></div><div class="card"><b>সঠিক উত্তর</b><div class="bar"><i style="width:${acc}%"></i></div><span class="mu">${s.c} সঠিক, ${s.t-s.c} ভুল</span></div>`}
-function pf(){return `<div class="pf card"><div class="av">${(D.name||'V')[0]}</div><input type="text" placeholder="তোমার নাম লেখো" value="${D.name}" oninput="D.name=this.value;save()"><p class="mu">${D.st.e} পরীক্ষা, ${D.bm.length} বুকমার্ক</p></div><div class="card"><div class="row" style="margin-bottom:8px"><button class="btn alt" onclick="go('bm')">⭐ বুকমার্ক</button><button class="btn alt" onclick="go('pg')">📈 প্রোগ্রেস</button></div><div class="row"><button class="btn alt" onclick="theme()">${isDark()?'☀️ লাইট মোড':'🌙 ডার্ক মোড'}</button><button class="btn no" onclick="if(confirm('সব ডেটা মুছে ফেলবে?')){D={bm:[],fc:{},lr:{},name:'',th:'',st:{t:0,c:0,e:0}};save();render()}">রিসেট</button></div></div>`}
+function pf(){return `<div class="pf card"><div class="av">${(D.name||'V')[0]}</div><input type="text" placeholder="তোমার নাম লেখো" value="${D.name}" oninput="D.name=this.value;save()"><p class="mu">${D.st.e} পরীক্ষা, ${D.bm.length} বুকমার্ক</p></div><div class="card"><div class="row" style="margin-bottom:8px"><button class="btn alt" onclick="go('bm')">⭐ বুকমার্ক</button><button class="btn alt" onclick="go('pg')">📈 প্রোগ্রেস</button></div><div class="row"><button class="btn alt" onclick="theme()">${isDark()?'☀️ লাইট মোড':'🌙 ডার্ক মোড'}</button><button class="btn no" onclick="if(confirm('সব ডেটা মুছে ফেলবে?')){D=D0();save();render()}">রিসেট</button></div></div>`}
 function render(){const v={home,sec,words,qs,fc,bm,pg,pf}[S.tab]();
 $('#app').innerHTML=`<div class="hd"><a class="av tm" href="/dashboard" aria-label="Paraffin হোমে ফিরে যাও" style="text-decoration:none;color:var(--tx)">←</a><button class="av" aria-label="প্রোফাইল" onclick="go('pf')">${D.name?D.name[0]:'👤'}</button><div class="logo">Vocab<span>Baaz</span></div><button class="av tm" aria-label="থিম" onclick="theme()">${isDark()?'☀️':'🌙'}</button></div>`+v;
 const n=S.tab=='sec'?'home':S.tab;
 $('#nav').innerHTML=[['home','🏠','হোম'],['words','📚','শব্দভান্ডার'],['qs','🗃️','প্রশ্নব্যাংক'],['fc','🃏','ফ্ল্যাশকার্ড'],['pg','📈','প্রোগ্রেস']].map(x=>`<button class="${n==x[0]?'on':''}" onclick="go('${x[0]}')"><span>${x[1]}</span>${x[2]}</button>`).join('')}
-render();
+render();boot();
 </script>
 </body>
 </html>

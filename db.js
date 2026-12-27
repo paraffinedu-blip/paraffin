@@ -77,7 +77,7 @@ async function init(){
  if(!pool)throw err;
  // দ্রুত cold start: schema/migration আগেই হয়ে গেলে (settings.schema_ver মিললে) ৪০+ query বাদ — শুধু ১টি query।
  // schema/migration কোড বদলালে SCHEMA_VER পাল্টে দাও, তাহলে একবার পুরো init চলবে।
- const SCHEMA_VER='2026-11-16-mentor-contact';let fast=false;
+ const SCHEMA_VER='2026-12-23-vocab-baaz';let fast=false;
  try{const[[sv]]=await pool.query("SELECT v FROM settings WHERE k='schema_ver'");fast=!!sv&&sv.v===SCHEMA_VER}catch(e){}
  if(!fast){
  await pool.query(SCHEMA);
@@ -110,6 +110,9 @@ async function init(){
  await pool.query(READS_T);
  await pool.query(LIVEAT_T);
  await pool.query(UANS_T);
+ // Vocab Baaz: বই (Barron's 333 ইত্যাদি) → গ্রুপ (১০টি করে শব্দ) → শব্দ। কুইজ / Table মিলাও / Exam এই শব্দগুলো থেকেই নিজে থেকে তৈরি হয়।
+ await pool.query('CREATE TABLE IF NOT EXISTS vocab_books(id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL, group_count INT NOT NULL DEFAULT 0, sort_order INT NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+ await pool.query('CREATE TABLE IF NOT EXISTS vocab_words(id INT AUTO_INCREMENT PRIMARY KEY, book_id INT NOT NULL, group_no INT NOT NULL DEFAULT 1, pos INT NOT NULL DEFAULT 0, word VARCHAR(120) NOT NULL, pos_tag VARCHAR(30) NOT NULL DEFAULT \'\', pron VARCHAR(160) NOT NULL DEFAULT \'\', bn VARCHAR(300) NOT NULL DEFAULT \'\', en VARCHAR(500) NOT NULL DEFAULT \'\', syn VARCHAR(400) NOT NULL DEFAULT \'\', ant VARCHAR(400) NOT NULL DEFAULT \'\', ex_en VARCHAR(500) NOT NULL DEFAULT \'\', ex_bn VARCHAR(500) NOT NULL DEFAULT \'\', image_url VARCHAR(255) NOT NULL DEFAULT \'\', image_credit VARCHAR(80) NOT NULL DEFAULT \'\', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX idx_vw_group(book_id,group_no,pos), FOREIGN KEY(book_id) REFERENCES vocab_books(id) ON DELETE CASCADE) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
  try{await pool.query('ALTER TABLE live_attempts DROP FOREIGN KEY live_attempts_ibfk_1')}catch(e){} // আগের সংস্করণে FK ছিল; admin(id=0) এর জন্য সরানো
  await pool.query('CREATE TABLE IF NOT EXISTS live_presence(sid VARCHAR(40) NOT NULL, kind ENUM(\'study\',\'exam\') NOT NULL, exam_id INT NOT NULL DEFAULT 0, last_seen BIGINT NOT NULL, PRIMARY KEY(sid,kind), INDEX idx_live_seen(kind,last_seen)) CHARACTER SET utf8mb4');
  // PF ID backfill: admin = PF00001, baki sobai PF00002 theke join-er sequence onujayi
@@ -122,6 +125,8 @@ async function init(){
  await once('notices','notices',()=>pool.query('INSERT INTO notices(text) VALUES(?),(?)',['আজ রাত ৯টায় ফ্রি লাইভ মডেল টেস্ট — এসএসসি পদার্থবিজ্ঞান।','নতুন ২০০০+ প্রশ্ন যোগ হয়েছে প্রশ্নব্যাংকে।']));
  await once('questions','questions',async()=>{for(const s of SEED)await pool.query('INSERT INTO questions(subject,chapter,tag,question,option_a,option_b,option_c,option_d,answer,explanation) VALUES(?,?,?,?,?,?,?,?,?,?)',[s[0],s[1],s[2],s[3],...s[4],s[5],s[6]]);});
 
+ // Vocab Baaz এর শুরুর ৬টি বই (একবারই; পরে admin → Vocab Baaz থেকে নাম/গ্রুপ সংখ্যা বদলানো বা নতুন বই যোগ করা যায়)
+ await once('vocab_books','vocab_books',()=>pool.query('INSERT INTO vocab_books(name,group_count,sort_order) VALUES ?',[[["Barron's 333",34,1],["Barron's 800",80,2],['GMAT 28 Group',28,3],['Word Smart',50,4],['Magoosh 1000',100,5],['Previous Question',0,6]]]));
  await once('courses','courses',()=>pool.query('INSERT INTO courses(title,tag,lessons,duration,price,is_free,description,syllabus) VALUES ?',[[
  ['BCS প্রিলি ক্র্যাশ কোর্স','BCS / Jobs',24,'৩ মাস','৳১৫০০',0,'বাংলা, ইংরেজি, গণিত ও সাধারণ জ্ঞান — বিসিএস প্রিলিমিনারির জন্য সম্পূর্ণ প্রস্তুতি এক কোর্সে।','বাংলা ব্যাকরণ ইন্টেনসিভ|ইংরেজি Grammar ও Vocabulary|গাণিতিক যুক্তি ও মানসিক দক্ষতা|সাধারণ জ্ঞান — বাংলাদেশ ও আন্তর্জাতিক'],
  ['SSC পদার্থবিজ্ঞান ফাউন্ডেশন','SSC',18,'৬ সপ্তাহ','ফ্রি',1,'SSC পরীক্ষার্থীদের জন্য পদার্থবিজ্ঞানের মূল ধারণাগুলো সহজ ভাষায়, উদাহরণসহ।','ভেক্টর|গতি ও বল|কাজ, ক্ষমতা ও শক্তি|তরঙ্গ ও শব্দ'],

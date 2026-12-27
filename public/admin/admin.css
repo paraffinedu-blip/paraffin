@@ -102,3 +102,10 @@ body.ld::before{content:"";position:fixed;top:0;left:-40%;height:3px;width:40%;b
  #toast{left:14px;right:14px;bottom:14px;text-align:center}
 }
 @media(max-width:380px){.cards{grid-template-columns:1fr}}
+
+/* ---- Vocab Baaz: গ্রুপ বাছাই ---- */
+.vgs{display:flex;flex-wrap:wrap;gap:6px}
+.vg{min-width:48px;padding:6px 8px;border:1px solid var(--bd);border-radius:10px;background:#fff;font-weight:700;font-size:13px;display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
+.vg small{font-size:10.5px;font-weight:500;color:var(--dim)}
+.vg.part{background:#fffbeb;border-color:#fcd34d}.vg.full{background:var(--acd);border-color:#86efac}
+.vg:hover{border-color:var(--ac)}.vg.on{background:var(--ac);border-color:var(--ac);color:#fff}.vg.on small{color:#dcfce7}

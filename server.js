@@ -34,6 +34,7 @@ use('/api/notices',()=>require('./routes/notices'),'routes/notices');
 use('/api/results',()=>require('./routes/results'),'routes/results');
 use('/api/cron',()=>require('./routes/cron'),'routes/cron');
 use('/api/live',()=>require('./routes/live'),'routes/live');
+use('/api/vocab',()=>require('./routes/vocab'),'routes/vocab');
 use('/api/activity',()=>require('./routes/activity'),'routes/activity');
 use('/api',()=>require('./routes/content'),'routes/content');
 // SEO: sitemap.xml ও robots.txt (Google এর জন্য)

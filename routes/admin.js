@@ -178,4 +178,7 @@ r.get('/activity/user/:id',h(async q=>{const id=+q.params.id;try{const[[u]]=awai
  const ev=await rows('SELECT event,COUNT(*) c FROM user_activity WHERE user_id=? GROUP BY event ORDER BY c DESC',[id]),sc=await rows("SELECT screen,COUNT(*) c FROM user_activity WHERE user_id=? AND event='view' AND screen<>'' GROUP BY screen ORDER BY c DESC LIMIT 8",[id]);
  return{user:u,events:ev,screens:sc}}catch(e){if(e.code==='ER_NO_SUCH_TABLE')return{error:'এখনো কোনো অ্যাক্টিভিটি জমা হয়নি'};throw e}}));
 
+// Vocab Baaz (বই / গ্রুপ / শব্দ) — routes/vocab.js এ; admin-only (উপরের r.use এ আটকানো)
+r.use('/vocab',require('./vocab').admin);
+
 module.exports=r;
