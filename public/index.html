@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/css/style.css?v=40">
 <style>#boot{display:flex;align-items:center;justify-content:center;min-height:100vh}#boot i{width:34px;height:34px;border-radius:50%;border:3px solid rgba(128,128,128,.25);border-top-color:#16a34a;animation:bs .7s linear infinite}@keyframes bs{to{transform:rotate(360deg)}}.katex{font-size:1.08em}.qo .katex,.o .katex{text-align:left}</style>
 <script defer src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
-<link rel="preload" as="style" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"></noscript><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script><script defer src="/js/app.js?v=67"></script><script>
+<link rel="preload" as="style" href="/vendor/katex/katex.min.css" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="/vendor/katex/katex.min.css"></noscript><script defer src="/vendor/katex/katex.min.js"></script><script defer src="/js/app.js?v=68"></script><script>
 /* Paraffin math renderer
  * প্রশ্ন / অপশন / ব্যাখ্যায় LaTeX থাকলে KaTeX দিয়ে সুন্দর করে দেখায়।
  * $...$, $$...$$, \(...\), \[...\] — আর delimiter ছাড়া লেখা \text{H}_2\text{SO}_4, x^2, \frac{a}{b} ও চেনে।
@@ -30,11 +30,14 @@
 
   // delimiter ছাড়া LaTeX চেনার regex
   var G = '\\{(?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*\\}'; // {..} (৩ স্তর পর্যন্ত nested)
-  var CMD = '\\\\[a-zA-Z]+';
+  var CMD = '\\\\[a-zA-Z]+(?: (?=[A-Za-z0-9](?![A-Za-z])))?'; // \Delta x  (এক অক্ষরের আগের space সহ)
+  var LR = '\\\\(?:left|right)(?:[\\[\\](){}|.]|\\\\[{}|])';          // \left[ \right) ইত্যাদি
+  var PAR = '\\([A-Za-z0-9.+\\-*/^_=\\\\{}, ]*\\)';                  // (0.2) (4)^2 (a+b) — শুধু গণিতের অক্ষর থাকলে
   var SUP = '[_^](?:' + G + '|' + CMD + '|[0-9+\\-]|[A-Za-z](?![A-Za-z]))';
   var BASE = '(?:[A-Za-z0-9.]+|\\([^()]*\\)|[)\\]])';
-  var START = '(?:' + BASE + ')?' + SUP + '|' + CMD;
-  var CONT = '(?:' + CMD + '|' + G + '|' + SUP + '|[A-Za-z0-9]+|[ ]?[=+\\-*/<>][ ]?(?=[A-Za-z0-9\\\\{(]))';
+  var LEAD = '(?:(?:[A-Za-z][A-Za-z0-9]*|[0-9]+(?:\\.[0-9]+)?|' + PAR + ')[ ]?[=+\\-*/<>][ ]?)*';   // v = , F = ma = ইত্যাদি (পরে গণিত থাকলে)
+  var START = LEAD + '(?:(?:' + BASE + ')?' + SUP + '|(?:[0-9]+(?:\\.[0-9]+)?[ ]?)?(?:' + LR + '|' + CMD + '))';
+  var CONT = '(?:' + LR + '|' + CMD + '|' + G + '|' + SUP + '|[ ]?' + PAR + '|[ ](?=\\\\[a-zA-Z])|[A-Za-z0-9]+(?:\\.[0-9]+)*|[ ]?[=+\\-*/<>][ ]?(?=[A-Za-z0-9\\\\{(]))';
   var BARE = new RegExp('(?:' + START + ')(?:' + CONT + ')*', 'g');
   var DELIM = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g;
 
